@@ -49,7 +49,16 @@ a{color:inherit}
 section{scroll-margin-top:108px;margin-top:28px}
 .sh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 2px 12px}
 .sh h2{font-size:18px;margin:0;font-weight:650;letter-spacing:-.015em}
-.sh p{margin:0;font-size:12.5px;color:var(--ink2);text-align:right}
+.sh p{margin:0 0 0 auto;font-size:12.5px;color:var(--ink2);text-align:right}
+.sh .tg{font:inherit;font-size:12.5px;color:var(--ink2);background:transparent;border:1px solid var(--ring);border-radius:999px;padding:4px 12px;cursor:pointer;flex:none}
+section.cerrada>.body{display:none}section.cerrada .sh p{display:none}
+.sh .hx{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ahora{grid-column:1/-1;background:var(--ink);color:var(--plane);border-radius:16px;padding:14px 16px}
+.ahora .k{font-size:12px;opacity:.7;text-transform:uppercase;letter-spacing:.06em;font-weight:600;margin-bottom:8px}
+.ahora ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px}
+.ahora li{display:flex;gap:9px;align-items:flex-start;font-size:14.5px;font-weight:500;line-height:1.35}
+.ahora li i{font-style:normal;flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--plane) 18%,transparent)}
+.ahora li.ok{opacity:.72}
 .grid{display:grid;gap:12px}
 .card{background:var(--surface);border:1px solid var(--ring);border-radius:16px;padding:16px;box-shadow:var(--shadow);min-width:0}
 .card h3{font-size:14px;margin:0;font-weight:600}
@@ -191,7 +200,7 @@ details[open]>summary{margin-bottom:10px}
   .tile .val{font-size:28px}
   .cont .val{font-size:38px}
   .segs{gap:2px}.segs i{height:18px;border-radius:3px}
-  .sh{flex-direction:column;gap:2px}.sh p{text-align:left}
+  .sh{flex-direction:column;align-items:stretch;gap:2px}.sh p{text-align:left;margin:0}
   .formula .t{font-size:16.5px}
   .scroll{margin:0 -14px;padding:0 14px}
   /* La tabla de cuentas se vuelve tarjetas */
@@ -251,12 +260,16 @@ const tip = $("#tip");
 function showTip(ev, title, rows) {
   tip.replaceChildren(h("div", { style: "font-weight:600;margin-bottom:4px" }, title));
   for (const [color, label, value] of rows) tip.append(h("div", { class: "row" }, h("span", { style: "display:inline-flex;align-items:center;gap:6px;color:var(--ink2)" }, color ? h("span", { class: "sw", style: `background:${color}` }) : null, label), h("strong", {}, value)));
-  tip.style.display = "block";
+  clearTimeout(_tt); tip.style.display = "block";
   tip.style.left = Math.max(8, Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8)) + "px";
   tip.style.top = Math.max(8, Math.min(ev.clientY + 14, innerHeight - tip.offsetHeight - 8)) + "px";
 }
-const hideTip = () => (tip.style.display = "none");
-addEventListener("scroll", hideTip, { passive: true });
+let _tt;
+function hideTip(ev) { clearTimeout(_tt); if (ev && ev.pointerType === "touch") _tt = setTimeout(() => (tip.style.display = "none"), 3500); else tip.style.display = "none"; }
+addEventListener("scroll", () => hideTip(), { passive: true });
+// Con el dedo: un toque muestra el detalle (los gráficos escuchan "pointermove", que al tocar no se dispara solo).
+document.addEventListener("pointerdown", (ev) => { if (ev.pointerType !== "touch") return; clearTimeout(_tt); tip.style.display = "none"; ev.target.dispatchEvent(new PointerEvent("pointermove", { clientX: ev.clientX, clientY: ev.clientY, pointerType: "touch", bubbles: true })); });
+const MOVIL = () => innerWidth < 640;
 
 // ---------- Gráficos ----------
 function ejeY(svg, W, H, m, lo, hi, n = 4) {
@@ -267,14 +280,14 @@ function ejeY(svg, W, H, m, lo, hi, n = 4) {
   }
 }
 // Columnas (simples o apiladas) con línea de meta opcional. El último día (hoy) va marcado.
-function columnas(cont, datos, series, { ref = null, W = 560, H = 230, fmtV = fmt, enteros = false, hoy = null } = {}) {
+function columnas(cont, datos, series, { ref = null, W = MOVIL() ? 340 : 560, H = MOVIL() ? 200 : 230, fmtV = fmt, enteros = false, hoy = null } = {}) {
   const m = { t: 18, r: ref ? 58 : 10, b: 26, l: 44 };
   const tot = datos.map((d) => series.reduce((a, s) => a + (d[s.key] || 0), 0));
   const crudo = Math.max(...tot, ref ? ref.v * 1.2 : 0, 1), max = enteros && crudo <= 8 ? (crudo <= 4 ? 4 : 8) : niceMax(crudo);
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }); cont.append(svg);
   ejeY(svg, W, H, m, 0, max);
   const band = (W - m.l - m.r) / datos.length, bw = Math.min(28, band * 0.62), y = (v) => H - m.b - (H - m.t - m.b) * v / max;
-  const cada = Math.ceil(datos.length / 8);
+  const cada = Math.ceil(datos.length / (MOVIL() ? 5 : 8));
   datos.forEach((d, i) => {
     const x = m.l + band * i + (band - bw) / 2; let base = 0;
     const vis = series.filter((s) => (d[s.key] || 0) > 0);
@@ -284,7 +297,7 @@ function columnas(cont, datos, series, { ref = null, W = 560, H = 230, fmtV = fm
       base += v;
     });
     const esUlt = i === datos.length - 1, esMax = tot[i] === Math.max(...tot);
-    if (tot[i] > 0 && (datos.length <= 8 || esUlt || esMax)) el("text", { x: x + bw / 2, y: y(tot[i]) - 5, "text-anchor": "middle", fill: "var(--ink)" }, svg).textContent = fmtV(tot[i]);
+    if (tot[i] > 0 && (datos.length <= (MOVIL() ? 5 : 8) || esUlt || esMax)) el("text", { x: x + bw / 2, y: y(tot[i]) - 5, "text-anchor": "middle", fill: "var(--ink)" }, svg).textContent = fmtV(tot[i]);
     if (i % cada === 0 || esUlt) el("text", { x: x + bw / 2, y: H - m.b + 15, "text-anchor": "middle" }, svg).textContent = hoy && d.d === hoy ? "hoy" : dCorta(d.d);
     const hit = el("rect", { x: m.l + band * i, y: m.t, width: band, height: H - m.t - m.b, fill: "transparent", tabindex: 0 }, svg);
     const tf = (ev) => showTip(ev, dCorta(d.d) + (hoy && d.d === hoy ? " (hoy, en curso)" : ""), series.map((s) => [s.color, s.label, fmtV(d[s.key] || 0)]).concat(series.length > 1 ? [[null, "Total", fmtV(tot[i])]] : []).concat(ref ? [[null, ref.label, fmtV(ref.v)]] : []));
@@ -298,7 +311,7 @@ function columnas(cont, datos, series, { ref = null, W = 560, H = 230, fmtV = fm
 }
 // Línea de seguidores con la ruta a la meta
 function lineaSeguidores(cont, dias) {
-  const pts = dias.filter((d) => !nul(d.seg)), W = 640, H = 250, m = { t: 18, r: 46, b: 26, l: 44 };
+  const pts = dias.filter((d) => !nul(d.seg)), W = MOVIL() ? 340 : 640, H = MOVIL() ? 210 : 250, m = { t: 18, r: 46, b: 26, l: 44 };
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }); cont.append(svg);
   if (!pts.length) return;
   const T = (d) => Date.parse(d), t0 = T(pts[0].d), t1 = Math.max(T(pts[pts.length - 1].d), t0 + 864e5);
@@ -312,7 +325,7 @@ function lineaSeguidores(cont, dias) {
   const path = pts.map((p, i) => `${i ? "L" : "M"}${x(T(p.d))},${y(p.seg)}`).join(" "), last = pts[pts.length - 1];
   el("path", { d: path + ` L${x(T(last.d))},${H - m.b} L${x(t0)},${H - m.b} Z`, fill: "var(--wash)" }, svg);
   el("path", { d: path, fill: "none", stroke: "var(--s1)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
-  const cada = Math.ceil(pts.length / 7);
+  const cada = Math.ceil(pts.length / (MOVIL() ? 4 : 7));
   pts.forEach((p, i) => { if (i % cada === 0 || i === pts.length - 1) el("text", { x: x(T(p.d)), y: H - m.b + 15, "text-anchor": "middle" }, svg).textContent = dCorta(p.d); });
   const dot = el("circle", { cx: x(T(last.d)), cy: y(last.seg), r: 5, fill: "var(--s1)", stroke: "var(--surface)", "stroke-width": 2 }, svg);
   el("text", { x: x(T(last.d)) + 9, y: y(last.seg) + 4, fill: "var(--ink)", style: "font-weight:600;font-size:13px" }, svg).textContent = fmt(last.seg);
@@ -324,13 +337,13 @@ function lineaSeguidores(cont, dias) {
     const bx = x(T(best.d)); vl.setAttribute("x1", bx); vl.setAttribute("x2", bx); vl.setAttribute("visibility", "visible");
     showTip(ev, dCorta(best.d), [["var(--s1)", "Seguidores", fmt(best.seg)], [null, "Ruta a 1.000", fmt(ruta(T(best.d)))]]);
   });
-  hit.addEventListener("pointerleave", () => { vl.setAttribute("visibility", "hidden"); hideTip(); });
+  hit.addEventListener("pointerleave", (ev) => { vl.setAttribute("visibility", "hidden"); hideTip(ev); });
 }
 // Seguidores hora a hora (hoy), en escalera
 function horasHoy(cont, mapa, base) {
   const hs = Object.keys(mapa).map(Number).sort((a, b) => a - b); if (!hs.length) return;
   const pts = (base !== null && hs[0] > 0 ? [[0, base]] : []).concat(hs.map((k) => [k, mapa[k]]));
-  const W = 420, H = 104, m = { t: 14, r: 34, b: 20, l: 6 }, vals = pts.map((p) => p[1]), lo = Math.min(...vals) - 1, hi = Math.max(...vals) + 1;
+  const W = MOVIL() ? 320 : 420, H = 104, m = { t: 14, r: 34, b: 20, l: 6 }, vals = pts.map((p) => p[1]), lo = Math.min(...vals) - 1, hi = Math.max(...vals) + 1;
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Seguidores hora a hora hoy" }); cont.append(svg);
   const x = (hh) => m.l + (W - m.l - m.r) * hh / 24, y = (v) => H - m.b - (H - m.t - m.b) * (v - lo) / (hi - lo);
   el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: "var(--axis)" }, svg);
@@ -377,7 +390,13 @@ function lineaDia(pubs) {
 function tile({ label, valor, unidad, estado, cmp, serie, meta }) {
   return h("div", { class: "card tile" }, h("div", { class: "lab" }, label, estado), h("div", { class: "val num" }, valor, unidad ? h("small", {}, " " + unidad) : null), h("div", { class: "cmp" }, cmp), serie && serie.length > 1 ? mini(serie, meta) : null);
 }
-function seccion(id, titulo, nota, ...kids) { return h("section", { id }, h("div", { class: "sh" }, h("h2", {}, titulo), nota ? h("p", {}, nota) : null), ...kids); }
+const CERR = (() => { try { const v = JSON.parse(localStorage.getItem("panel-cerradas")); if (Array.isArray(v)) return new Set(v); } catch (e) {} return new Set(MOVIL() ? ["tendencia", "cuentas", "disciplina"] : []); })();
+function plegar(id, cerrar) { const s = document.getElementById(id); if (!s) return; if (cerrar) CERR.add(id); else CERR.delete(id); s.classList.toggle("cerrada", cerrar); const b = $(".tg", s); if (b) { b.textContent = cerrar ? "Mostrar" : "Ocultar"; b.setAttribute("aria-expanded", String(!cerrar)); } try { localStorage.setItem("panel-cerradas", JSON.stringify([...CERR])); } catch (e) {} }
+function seccion(id, titulo, nota, ...kids) {
+  const fijo = id === "hoy", c = !fijo && CERR.has(id), b = fijo ? null : h("button", { class: "tg", "aria-expanded": String(!c) }, c ? "Mostrar" : "Ocultar");
+  if (b) b.onclick = () => plegar(id, !CERR.has(id));
+  return h("section", { id, class: c ? "cerrada" : "" }, h("div", { class: "sh" }, h("div", { class: "hx" }, h("h2", {}, titulo), MOVIL() ? b : null), nota ? h("p", {}, nota) : null, MOVIL() ? null : b), h("div", { class: "body" }, ...kids));
+}
 
 function render(D) {
   const app = $("#app"); app.replaceChildren(); hideTip();
@@ -442,7 +461,16 @@ function render(D) {
     h("div", { class: "scale" }, h("span", {}, "0"), h("span", {}, "mínimo 15"), h("span", {}, "tope 25")), facts, lineaDia(D.hoyPubs),
     nR >= 25 ? h("div", { class: "note", style: "margin:10px 0 0;color:var(--ink)" }, "No publique más respuestas hoy. Si tiene otra lista, conviértala en post propio.") : null);
 
-  app.append(seccion("hoy", "Hoy", `${dSem(D.hoy)} ${dCorta(D.hoy)} · el día va de 12 a. m. a 12 a. m., hora de Bogotá`, h("div", { class: "grid hoy" }, hero, tiles, semC, cont)));
+  const pasos = [];
+  if (nR >= 25) pasos.push([false, "No publique más respuestas hoy" + (over ? ` (lleva ${nR})` : "") + ". Si tiene otra lista, hágala post propio."]);
+  else { const esp = D.ultResp ? D.ultResp + 8 * 60000 - Date.now() : 0, q = 25 - nR;
+    pasos.push([false, (nR < 15 ? `Le faltan ${15 - nR} respuestas para el mínimo de 15` : `Le ${q === 1 ? "queda 1 respuesta" : "quedan " + q + " respuestas"}`) + (esp > 0 ? `. Espere hasta las ${horaB(D.ultResp + 8 * 60000)} para la próxima.` : ". Puede enviar la próxima ya.")]); }
+  const nP = hoyN.nP ?? 0; pasos.push(nP >= 2 ? [true, `Posts propios al día (${nP})`] : [false, `Publique ${2 - nP === 1 ? "1 post propio más" : "2 posts propios"} hoy.`]);
+  if (ganHoy !== null) pasos.push(okGan ? [true, `Meta de seguidores cumplida (${sgn(ganHoy)})`] : [false, `Le faltan ${metaGan - ganHoy} seguidores para la meta de 10.`]);
+  pasos.push(aci >= 3 ? [true, `Meta de aciertos cumplida (${aci})`] : [false, `Le ${3 - aci === 1 ? "falta 1 acierto" : "faltan " + (3 - aci) + " aciertos"}: busque debates grandes y recientes.`]);
+  pasos.sort((a, b) => a[0] - b[0]);
+  const ahora = h("div", { class: "ahora" }, h("div", { class: "k" }, "Qué hacer ahora"), h("ul", {}, ...pasos.map(([ok, t]) => h("li", { class: ok ? "ok" : "" }, h("i", { "aria-hidden": "true" }, ok ? "✓" : "→"), h("span", {}, t)))));
+  app.append(seccion("hoy", "Hoy", `${dSem(D.hoy)} ${dCorta(D.hoy)} · el día va de 12 a. m. a 12 a. m., hora de Bogotá`, h("div", { class: "grid hoy" }, ahora, hero, tiles, semC, cont)));
 
   // ===== META =====
   const diasRest = Math.max(1, Math.round((Date.parse(META.metaFecha) - Date.now()) / 864e5)), falta = META.metaSeg - (segAhora || 0), ritmo = falta / diasRest;
@@ -579,7 +607,7 @@ function render(D) {
 
   // Navegación por secciones
   const secs = [["hoy", "Hoy"], ["meta", "La meta"], ["tendencia", "Tendencia"], ["plan", "Plan 7 días"], ["funciona", "Qué funciona"], ["trinos", "Trinos"], ["cuentas", "Cuentas"], ["disciplina", "Disciplina"]];
-  const nav = $("#nav"); nav.replaceChildren(...secs.map(([id, t], i) => h("a", { href: "#" + id, class: i ? "" : "on", "data-s": id }, t)));
+  const nav = $("#nav"); nav.replaceChildren(...secs.map(([id, t], i) => { const a = h("a", { href: "#" + id, class: i ? "" : "on", "data-s": id }, t); a.addEventListener("click", () => { if (CERR.has(id)) plegar(id, false); }); return a; }));
   if (render._io) render._io.disconnect();
   render._io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { for (const a of nav.children) a.classList.toggle("on", a.dataset.s === e.target.id); const on = nav.querySelector(".on"); if (on) nav.scrollTo({ left: on.offsetLeft - 16, behavior: "smooth" }); } }, { rootMargin: "-25% 0px -70% 0px" });
   secs.forEach(([id]) => { const s = document.getElementById(id); if (s) render._io.observe(s); });
