@@ -59,6 +59,14 @@ section.cerrada>.body{display:none}section.cerrada .sh p{display:none}
 .ahora li{display:flex;gap:9px;align-items:flex-start;font-size:14.5px;font-weight:500;line-height:1.35}
 .ahora li i{font-style:normal;flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--plane) 18%,transparent)}
 .ahora li.ok{opacity:.72}
+.hrs{margin-top:14px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--plane) 18%,transparent)}
+.hrs .ht{font-size:13px;font-weight:500;margin-bottom:8px}.hrs .ht b{font-weight:700}
+.hrs .tr{position:relative;display:flex;gap:2px;height:30px}
+.hrs .tr>div{border-radius:5px;display:grid;place-items:center;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--plane) 14%,transparent);color:color-mix(in srgb,var(--plane) 75%,transparent);min-width:0;overflow:hidden}
+.hrs .tr>div.b{background:var(--s1);color:#fff}.hrs .tr>div.p{opacity:.45}
+.hrs .tr>u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--plane);border-radius:1px;box-shadow:0 0 0 2px var(--ink)}
+.hrs .ax{position:relative;height:16px;margin-top:4px;font-size:11px;opacity:.7}.hrs .ax span{position:absolute;transform:translateX(-50%);white-space:nowrap}.hrs .ax span:first-child{transform:none}
+.hrs .lg{font-size:11.5px;opacity:.7;margin-top:6px}
 .grid{display:grid;gap:12px}
 .card{background:var(--surface);border:1px solid var(--ring);border-radius:16px;padding:16px;box-shadow:var(--shadow);min-width:0}
 .card h3{font-size:14px;margin:0;font-weight:600}
@@ -461,15 +469,35 @@ function render(D) {
     h("div", { class: "scale" }, h("span", {}, "0"), h("span", {}, "mínimo 15"), h("span", {}, "tope 25")), facts, lineaDia(D.hoyPubs),
     nR >= 25 ? h("div", { class: "note", style: "margin:10px 0 0;color:var(--ink)" }, "No publique más respuestas hoy. Si tiene otra lista, conviértala en post propio.") : null);
 
+  // Horarios: qué franjas del día le rinden más (mismo índice de "Qué hacer para crecer": vistas y likes contra su promedio)
+  const FR = [[0, 6], [6, 9], [9, 12], [12, 15], [15, 18], [18, 21], [21, 24]];
+  const gH = (((D.grupos || {})["Por hora del día"]) || []).filter((f) => f.n > 0), nH = gH.reduce((a, f) => a + f.n, 0) || 1;
+  const pvH = gH.reduce((a, f) => a + f.v * f.n, 0) / nH || 1, plH = gH.reduce((a, f) => a + f.l * f.n, 0) / nH || 1;
+  const orden = ["12–6 a. m.", "6–9 a. m.", "9–12 m.", "12–3 p. m.", "3–6 p. m.", "6–9 p. m.", "9–12 p. m."];
+  const franjas = orden.map((k, i) => { const f = gH.find((x) => x.k === k); return { k, ini: FR[i][0], fin: FR[i][1], n: f ? f.n : 0, idx: f ? (f.v / pvH + f.l / plH) / 2 : null }; });
+  const pb = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Bogota", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()), hAhora = +pb.find((x) => x.type === "hour").value + +pb.find((x) => x.type === "minute").value / 60;
+  const frAhora = franjas.find((f) => hAhora >= f.ini && hAhora < f.fin), conf = (f) => f.idx !== null && f.n >= 5;
+  const quedan = franjas.filter((f) => f.fin > hAhora && conf(f)), mejorQ = quedan.slice().sort((a, b) => b.idx - a.idx)[0];
+  const xf0 = (v) => "×" + fmtD(v, 1);
+  const cuando = !mejorQ ? "" : mejorQ === frAhora ? ` Ahora es su mejor franja de lo que queda del día (${xf0(mejorQ.idx)}).` : ` Su mejor franja que queda hoy: ${mejorQ.k} (${xf0(mejorQ.idx)})` + (frAhora && conf(frAhora) ? `; ahora rinde ${xf0(frAhora.idx)}.` : ".");
   const pasos = [];
   if (nR >= 25) pasos.push([false, "No publique más respuestas hoy" + (over ? ` (lleva ${nR})` : "") + ". Si tiene otra lista, hágala post propio."]);
   else { const esp = D.ultResp ? D.ultResp + 8 * 60000 - Date.now() : 0, q = 25 - nR;
-    pasos.push([false, (nR < 15 ? `Le faltan ${15 - nR} respuestas para el mínimo de 15` : `Le ${q === 1 ? "queda 1 respuesta" : "quedan " + q + " respuestas"}`) + (esp > 0 ? `. Espere hasta las ${horaB(D.ultResp + 8 * 60000)} para la próxima.` : ". Puede enviar la próxima ya.")]); }
-  const nP = hoyN.nP ?? 0; pasos.push(nP >= 2 ? [true, `Posts propios al día (${nP})`] : [false, `Publique ${2 - nP === 1 ? "1 post propio más" : "2 posts propios"} hoy.`]);
+    pasos.push([false, (nR < 15 ? `Le faltan ${15 - nR} respuestas para el mínimo de 15` : `Le ${q === 1 ? "queda 1 respuesta" : "quedan " + q + " respuestas"}`) + (esp > 0 ? `. Puede enviar la próxima desde las ${horaB(D.ultResp + 8 * 60000)}.` : ". Puede enviar la próxima ya.") + (q > 1 ? " Sepárelas 30 a 40 min." : "") + cuando]); }
+  const nP = hoyN.nP ?? 0; pasos.push(nP >= 2 ? [true, `Posts propios al día (${nP})`] : [false, `Publique ${2 - nP === 1 ? "1 post propio más" : "2 posts propios"} hoy` + (mejorQ ? (mejorQ === frAhora ? ", ojalá ahora mismo." : `, ojalá de ${mejorQ.k}.`) : ".")]);
   if (ganHoy !== null) pasos.push(okGan ? [true, `Meta de seguidores cumplida (${sgn(ganHoy)})`] : [false, `Le faltan ${metaGan - ganHoy} seguidores para la meta de 10.`]);
   pasos.push(aci >= 3 ? [true, `Meta de aciertos cumplida (${aci})`] : [false, `Le ${3 - aci === 1 ? "falta 1 acierto" : "faltan " + (3 - aci) + " aciertos"}: busque debates grandes y recientes.`]);
+  pasos.forEach((x) => (x[1] = x[1].replace(/\.\./g, ".").replace(/\.;/g, ";").replace(/\.,/g, ",")));
   pasos.sort((a, b) => a[0] - b[0]);
   const ahora = h("div", { class: "ahora" }, h("div", { class: "k" }, "Qué hacer ahora"), h("ul", {}, ...pasos.map(([ok, t]) => h("li", { class: ok ? "ok" : "" }, h("i", { "aria-hidden": "true" }, ok ? "✓" : "→"), h("span", {}, t)))));
+  if (gH.length) { const corto = (hh) => hh === 0 || hh === 24 ? "12 a. m." : hh === 12 ? "12 m." : hh < 12 ? hh + " a. m." : (hh - 12) + " p. m.";
+    const tr = h("div", { class: "tr" }, ...franjas.map((f) => { const c = h("div", { class: (conf(f) && f.idx >= 1 ? "b" : "") + (f.fin <= hAhora ? " p" : ""), style: `flex:${f.fin - f.ini}`, tabindex: 0 }, f.idx === null ? "–" : xf0(f.idx));
+      const tf = (ev) => showTip(ev, f.k, [[null, "Rinde", f.idx === null ? "–" : xf0(f.idx) + " su promedio"], [null, "Publicaciones", fmt(f.n) + (f.n < 5 ? " (pocas)" : "")]]); c.addEventListener("pointermove", tf); c.addEventListener("pointerleave", hideTip); return c; }),
+      h("u", { style: `left:calc(${(100 * hAhora / 24).toFixed(2)}% - 1px)`, title: "Ahora" }));
+    const marcas = MOVIL() ? [0, 6, 12, 18] : [0, 6, 9, 12, 15, 18, 21];
+    ahora.append(h("div", { class: "hrs" }, h("div", { class: "ht" }, "Sus horarios: ", h("b", {}, franjas.filter((f) => conf(f) && f.idx >= 1).sort((a, b) => b.idx - a.idx).map((f) => f.k).join(" · ") || "todavía sin datos suficientes")), tr,
+      h("div", { class: "ax" }, ...marcas.map((hh) => h("span", { style: `left:${(100 * hh / 24).toFixed(2)}%` }, corto(hh)))),
+      h("div", { class: "lg" }, "Azul: franjas que le rinden más que su promedio (×1,0), según sus publicaciones desde el 1 de diciembre. La raya marca la hora actual; lo ya pasado va apagado."))); }
   app.append(seccion("hoy", "Hoy", `${dSem(D.hoy)} ${dCorta(D.hoy)} · el día va de 12 a. m. a 12 a. m., hora de Bogotá`, h("div", { class: "grid hoy" }, ahora, hero, tiles, semC, cont)));
 
   // ===== META =====
