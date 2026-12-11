@@ -56,6 +56,16 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .err{background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:16px;color:var(--crit)}
 a.link{color:var(--s1)}
   .concl { margin: 12px 0 8px; font-size: 15px; color: var(--ink); }
+.formula{background:var(--plane);border-radius:10px;padding:12px 14px;margin:10px 0 14px}
+.formula .ftext{font-size:17px;font-weight:600;line-height:1.4;margin-top:4px}
+table.dec td{vertical-align:top;padding:10px 8px}
+table.dec .dim{font-weight:600;white-space:nowrap}
+.dk{font-weight:600}.dv{font-size:13px;margin-top:2px}.dv.up{color:var(--s1)}.dv.down{color:var(--ink2)}
+.dd{font-size:12px;color:var(--ink2);margin-top:2px}
+.badge{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--ring);white-space:nowrap}
+.c-alta{font-weight:600}.c-baja{color:var(--ink2)}
+.det{margin-top:14px}.det summary{cursor:pointer;font-weight:600;font-size:14px}
+.detbox h3{font-size:14px;margin:14px 0 4px}
 </style>
 </head>
 <body>
@@ -253,27 +263,54 @@ async function main() {
   columnas(c4, N.map((n) => ({ d: n.d, a: n.aciertos })), [{ key: "a", label: "Aciertos", color: css("--s1") }], { ref: { v: 3, label: "Meta" }, enteros: true });
   app.append(h("div", { class: "grid two", style: "margin-top:16px" }, c1, c2, c3, c4));
 
-  // Qué rinde más
-  const cortes = { "Tema": "Por tema", "Tamaño de la cuenta": "Por tamaño de la cuenta a la que respondió", "Rapidez": "Por rapidez (minutos tras el trino original)", "Hora": "Por hora del día", "Tipo": "Por tipo" };
-  const medidas = { "Likes por publicación": ["l", fmt1], "Vistas por publicación": ["v", fmt] };
-  let corte = "Tema", medida = "Likes por publicación";
-  const cont = h("div"), concl = h("p", { class: "concl" });
-  const frase = { "Tema": "responder sobre", "Tamaño de la cuenta": "responder a cuentas de", "Rapidez": "responder", "Hora": "publicar de", "Tipo": "publicar" };
-  const sufijo = { "Rapidez": " después del trino original" };
-  const pintar = () => {
-    const [key, fmtV] = medidas[medida], filas = (D.grupos[cortes[corte]] || []).slice();
-    if (corte === "Tema" || corte === "Tipo") filas.sort((a, b) => (b[key] || 0) - (a[key] || 0));
-    const validas = filas.filter((f) => f.n >= 5 && f.k !== "Otro").sort((a, b) => (b[key] || 0) - (a[key] || 0));
-    if (validas.length >= 2) {
-      const best = validas[0], peor = validas[validas.length - 1], u = key === "l" ? "likes" : "vistas";
-      concl.replaceChildren(h("strong", {}, "Le rinde más " + frase[corte] + " " + best.k + (sufijo[corte] || "") + ": "), fmtV(best[key]) + " " + u + " por publicación, contra " + fmtV(peor[key]) + " en " + peor.k + ".");
-    } else concl.textContent = "Todavía no hay datos suficientes para sacar una conclusión.";
-    barrasH(cont, filas, key, fmtV);
-  };
-  const grupoBotones = (obj, get, set) => { const g = h("div", { class: "seg", role: "group" }); for (const k of Object.keys(obj)) { const b = h("button", { "aria-pressed": String(k === get()) }, k); b.onclick = () => { set(k); [...g.children].forEach((x) => x.setAttribute("aria-pressed", String(x === b))); pintar(); }; g.append(b); } return g; };
-  const c5 = h("div", { class: "card", style: "margin-top:16px" }, h("h2", {}, "Qué rinde más"), h("p", { class: "note" }, "Promedio por publicación desde el 8 de diciembre. Entre paréntesis, cuántas publicaciones hay en cada grupo; las barras claras tienen menos de 5 y todavía no son confiables."),
-    grupoBotones(cortes, () => corte, (k) => (corte = k)), grupoBotones(medidas, () => medida, (k) => (medida = k)), concl, cont);
-  app.append(c5); pintar();
+  // Qué hacer para crecer (decisiones)
+  const dims = [["Tema", "Por tema", "Hable de"], ["Cuenta", "Por tamaño de la cuenta a la que respondió", "Responda a cuentas de"], ["Momento", "Por rapidez (minutos tras el trino original)", "Responda"], ["Hora", "Por hora del día", "Publique de"]];
+  const nombre = (d, k) => k === "Otro" ? "temas sueltos" : d === "Cuenta" ? k + " seguidores" : d === "Momento" ? k + " después del trino" : k;
+  const conf = (n) => n >= 20 ? ["Alta", "c-alta"] : n >= 10 ? ["Media", "c-media"] : ["Baja", "c-baja"];
+  const xf = (v) => "×" + v.toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const analisis = dims.map(([d, key, verbo]) => {
+    const g = (D.grupos[key] || []).filter((f) => f.n > 0), N = g.reduce((a, f) => a + f.n, 0) || 1;
+    const pv = g.reduce((a, f) => a + f.v * f.n, 0) / N || 1, pl = g.reduce((a, f) => a + f.l * f.n, 0) / N || 1;
+    const filas = g.map((f) => ({ ...f, iv: f.v / pv, il: f.l / pl, idx: (f.v / pv + f.l / pl) / 2 }));
+    const ok = filas.filter((f) => f.n >= 5).sort((a, b) => b.idx - a.idx);
+    return { d, verbo, filas, best: ok[0], worst: ok[ok.length - 1], pv, pl };
+  });
+  const c5 = h("div", { class: "card", style: "margin-top:16px" }, h("h2", {}, "Qué hacer para crecer"),
+    h("p", { class: "note" }, "Compara cada grupo con su promedio desde el 8 de diciembre. ×1,0 = su promedio; ×2,0 = rinde el doble (mezcla vistas y likes). Solo cuenta grupos con 5 publicaciones o más."));
+  const formula = analisis.filter((a) => a.best).map((a) => a.verbo.toLowerCase() + " " + nombre(a.d, a.best.k));
+  if (formula.length) c5.append(h("div", { class: "formula" }, h("div", { class: "label" }, "Su fórmula ganadora hoy"), h("div", { class: "ftext" }, formula.join(" · ").replace(/^./, (c) => c.toUpperCase()))));
+  const tbd = h("table", { class: "dec" }, h("tr", {}, h("th", {}, ""), h("th", {}, "✅ Haga más"), h("th", {}, "⛔ Evite"), h("th", {}, "Confianza")));
+  for (const a of analisis) {
+    if (!a.best) continue;
+    const c = conf(Math.min(a.best.n, a.worst.n));
+    const celda = (f, cls) => h("td", {}, h("div", { class: "dk" }, nombre(a.d, f.k)), h("div", { class: "dv " + cls }, xf(f.idx) + " su promedio"), h("div", { class: "dd" }, fmt(f.v) + " vistas · " + fmt1(f.l) + " likes c/u · " + f.n + " publ."));
+    tbd.append(h("tr", {}, h("td", { class: "dim" }, a.d), celda(a.best, "up"), celda(a.worst, "down"), h("td", {}, h("span", { class: "badge " + c[1] }, c[0]))));
+  }
+  c5.append(tbd);
+  // Detalle: índice por grupo con línea de promedio
+  const det = h("details", { class: "det" }, h("summary", {}, "Ver el detalle de cada grupo"));
+  for (const a of analisis) {
+    const box = h("div", { class: "detbox" }, h("h3", {}, a.d));
+    const filas = a.filas.slice(); if (a.d === "Tema") filas.sort((x, y) => y.idx - x.idx);
+    const W = 560, rowH = 26, m = { t: 18, r: 56, b: 4, l: 200 }, H = m.t + m.b + rowH * filas.length;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }); box.append(svg);
+    const max = Math.max(2, ...filas.map((f) => f.idx)), sx = (v) => m.l + (W - m.l - m.r) * v / max;
+    el("line", { x1: sx(1), x2: sx(1), y1: m.t - 4, y2: H - m.b, stroke: css("--ink2"), "stroke-width": 1.5, "stroke-dasharray": "4 4" }, svg);
+    el("text", { x: sx(1), y: 11, "text-anchor": "middle", style: "fill:var(--ink2);font-size:11px" }, svg).textContent = "su promedio";
+    filas.forEach((f, i) => {
+      const y = m.t + i * rowH + 5, bh = 16, w = sx(f.idx) - m.l, r = Math.min(4, w);
+      el("text", { x: m.l - 8, y: y + 12, "text-anchor": "end", style: "fill:var(--ink)" }, svg).textContent = nombre(a.d, f.k) + " (" + f.n + ")";
+      el("path", { d: `M${m.l},${y} H${m.l + w - r} Q${m.l + w},${y} ${m.l + w},${y + r} V${y + bh - r} Q${m.l + w},${y + bh} ${m.l + w - r},${y + bh} H${m.l} Z`, fill: f.idx >= 1 ? css("--s1") : css("--axis"), opacity: f.n < 5 ? 0.4 : 1 }, svg);
+      el("text", { x: m.l + w + 6, y: y + 12, style: "fill:var(--ink)" }, svg).textContent = xf(f.idx);
+      const hit = el("rect", { x: 0, y: m.t + i * rowH, width: W, height: rowH, fill: "transparent" }, svg);
+      hit.addEventListener("pointermove", (ev) => showTip(ev, nombre(a.d, f.k), [[null, "Publicaciones", fmt(f.n)], [null, "Vistas c/u", fmt(f.v) + " (" + xf(f.iv) + ")"], [null, "Likes c/u", fmt1(f.l) + " (" + xf(f.il) + ")"]]));
+      hit.addEventListener("pointerleave", hideTip);
+    });
+    det.append(box);
+  }
+  det.append(h("p", { class: "note" }, "Barras azules: por encima de su promedio. Grises: por debajo. Claras: menos de 5 publicaciones (todavía no confiable)."));
+  c5.append(det);
+  app.append(c5);
 
   // Disciplina hoy vs ayer + Top
   const filasD = [
