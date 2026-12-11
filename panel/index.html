@@ -404,7 +404,7 @@ function lineaDia(pubs) {
   const hm = (hh) => { const H0 = Math.floor(hh), M = Math.round((hh - H0) * 60); return `${H0 % 12 || 12}:${String(M).padStart(2, "0")} ${H0 < 12 ? "a. m." : "p. m."}`; };
   const hit = el("rect", { x: 0, y: 0, width: W, height: 34, fill: "transparent" }, svg);
   hit.addEventListener("pointermove", (ev) => { const b = svg.getBoundingClientRect(), hh = ((ev.clientX - b.left) * W / b.width - m.l) / (W - m.l - m.r) * 24; let best = pubs[0]; for (const p of pubs) if (Math.abs(p.h - hh) < Math.abs(best.h - hh)) best = p;
-    showTip(ev, hm(best.h) + (best.a ? " · @" + best.a : best.tipo === "resp" ? "" : " · post propio"), [[null, "Vistas", fmt(best.v)], [null, "Likes", fmt(best.l)]]); });
+    showTip(ev, hm(best.h) + (best.a ? " · @" + best.a : best.tipo === "resp" ? "" : " · post propio"), [[null, "Vistas", fmt(best.v)], [null, "Likes", fmt(best.l)]].concat(nul(best.eng) ? [] : [[null, "Interacciones", fmt(best.eng)]]).concat(nul(best.pc) ? [] : [[null, "Visitas al perfil", fmt(best.pc)]])); });
   hit.addEventListener("pointerleave", hideTip);
   return h("div", { style: "margin-top:14px" }, h("div", { class: "lab", style: "margin-bottom:6px" }, "A qué horas publicó hoy"), h("div", { class: "legend" }, h("span", {}, h("span", { class: "sw", style: "background:var(--s1)" }), "Respuestas"), h("span", {}, h("span", { class: "sw", style: "background:var(--s2)" }), "Posts propios")), svg);
 }
@@ -466,7 +466,7 @@ function render(D) {
     tile({ label: "Clic al perfil", valor: nul(hoyN.cpR) ? "–" : fmtD(hoyN.cpRv * 100, 2), unidad: "%", estado: nul(hoyN.cpR) ? null : hoyN.cpRv >= 0.01 ? pill("good", "Meta 1 %") : pill("warn", "Meta 1 %"),
       cmp: `Ayer ${nul(ayerN.cpR) ? "–" : fmtD(ayerN.cpRv * 100, 2) + " %"} · de quienes ven sus respuestas`, serie: ult7.filter((n) => n.an).map((n) => ({ d: n.d, v: n.cpRv * 100, t: fmtD(n.cpRv * 100, 2) + " %" })), meta: 1 }),
     tile({ label: "Vistas hoy", valor: fmt(diaHoy.v), estado: null,
-      cmp: `Ayer cerró en ${fmt(diaAyer.v)} · mitad de respuestas pasa de ${fmt(hoyN.medR)}`, serie: D.dias.slice(-7).map((d) => ({ d: d.d, v: d.v, t: fmt(d.v) })) }));
+      cmp: nul(hoyN.eng) ? `Ayer cerró en ${fmt(diaAyer.v)} · mitad de respuestas pasa de ${fmt(hoyN.medR)}` : `${fmt(hoyN.eng)} interacciones${nul(hoyN.engRv) ? "" : " · " + fmtD(hoyN.engRv * 100, 1) + " de cada 100 que ven sus respuestas"} · ayer cerró en ${fmt(diaAyer.v)} vistas`, serie: D.dias.slice(-7).map((d) => ({ d: d.d, v: d.v, t: fmt(d.v) })) }));
 
   const lamps = h("div", { class: "lamps", "aria-hidden": "true" }, ...[2, 1, 0].map((n) => h("i", { style: sem.nivel === n ? `background:var(--${["good", "warn", "crit"][n]});box-shadow:0 0 14px var(--${["good", "warn", "crit"][n]})` : null })));
   const semC = h("div", { class: "card sem" }, lamps, h("div", { style: "min-width:0" },
@@ -635,7 +635,7 @@ function render(D) {
   const lista = (items, valor, etiqueta, maxV) => { const ol = h("ol", { class: "tw" });
     items.forEach((t, i) => ol.append(h("li", {}, h("a", { href: `https://x.com/${D.cuenta}/status/${t.id}`, target: "_blank", rel: "noopener" },
       h("span", { class: "rk" }, String(i + 1)),
-      h("div", { style: "min-width:0" }, h("div", { class: "tx" }, t.tx || "(trino)"), h("div", { class: "mt" }, [t.a ? "@" + t.a : t.tipo === "post" ? "Post propio" : null, t.tema, t.d ? dCorta(t.d) : null, fmt(t.v) + " vistas", valor === "sg" ? fmt(t.l) + " likes" : null].filter(Boolean).join(" · ")), h("div", { class: "pb" }, h("i", { style: `width:${(100 * t[valor] / maxV).toFixed(1)}%` }))),
+      h("div", { style: "min-width:0" }, h("div", { class: "tx" }, t.tx || "(trino)"), h("div", { class: "mt" }, [t.a ? "@" + t.a : t.tipo === "post" ? "Post propio" : null, t.tema, t.d ? dCorta(t.d) : null, fmt(t.v) + " vistas", valor === "sg" ? fmt(t.l) + " likes" : null, nul(t.eng) ? null : fmt(t.eng) + " interacciones", nul(t.pc) ? null : fmt(t.pc) + " visitas al perfil", nul(t.de) ? null : fmt(t.de) + " aperturas"].filter(Boolean).join(" · ")), h("div", { class: "pb" }, h("i", { style: `width:${(100 * t[valor] / maxV).toFixed(1)}%` }))),
       h("div", { class: "bg" }, h("b", {}, valor === "sg" ? fmtD(t.sg, t.sg % 1 ? 1 : 0) : fmt(t.l)), h("span", {}, etiqueta)))))); return ol; };
   const A = D.atrib || {};
   const c8 = h("div", { class: "card" }, h("h3", {}, "Los que le trajeron seguidores"));
@@ -681,6 +681,8 @@ function render(D) {
     ["Tasa de acierto", (n) => n.tasa, (n) => parseInt(n.tasa) >= 15], ["Mediana vistas post", (n) => fmt(n.medP), (n) => n.medP >= 300], ["Resp. recibidas/pub", (n) => fmtD(+n.rRec, 2)], ["Conversación /1.000", (n) => fmtD(+n.conv, 1)], ["Guardados /1.000", (n) => fmtD(+n.guard, 2)],
     ["Min tras original", (n) => fmt(n.minO), (n) => !nul(n.minO) && n.minO <= 20], ["Respuestas", (n) => fmt(n.nR), (n) => n.nR >= 15 && n.nR <= 25], ["A <8 min", (n) => fmt(n.rapidas), (n) => n.rapidas === 0], ["Debates calientes", (n) => n.cal, (n) => parseInt(n.cal) >= 70],
     ["Cortas", (n) => fmt(n.cortas), (n) => n.cortas === 0], ["Posts", (n) => fmt(n.nP)], ["Clic al perfil (resp.)", (n) => n.an ? n.cpR.replace(".", ",") : "–", (n) => n.cpRv >= 0.01], ["Clic al perfil (posts)", (n) => n.an ? n.cpP.replace(".", ",") : "–", (n) => n.cpPv >= 0.003]];
+  if (N.some((n) => !nul(n.eng))) cols.push(["Interacciones", (n) => fmt(n.eng)], ["Interacción (resp.)", (n) => nul(n.engRv) ? "–" : fmtD(n.engRv * 100, 1) + " %"]);
+  if (N.some((n) => !nul(n.de))) cols.push(["Aperturas del trino", (n) => fmt(n.de)]);
   const tbT = h("table", { class: "dias" }, h("tr", {}, h("th", {}, "Día"), ...cols.map((c) => h("th", { class: "n" }, c[0]))));
   for (const n of N.slice().reverse()) tbT.append(h("tr", {}, h("td", {}, n.d === D.hoy ? "Hoy" : `${dSem(n.d)} ${dCorta(n.d)}`), ...cols.map(([, val, okf]) => { const t = val(n); return h("td", { class: "n" }, okf && t !== "–" && t !== "-" ? chk(!!okf(n), t) : t === "-" ? "–" : t); })));
   const cT = h("div", { class: "card", style: "margin-top:12px" }, h("details", {}, h("summary", {}, "Todas las métricas, día por día"), h("p", { class: "note" }, "✓ cumple la meta · ✕ no la cumple. Deslice hacia el lado para ver todas las columnas."), h("div", { class: "scroll" }, tbT)));
