@@ -121,6 +121,8 @@ section.cerrada>.body{display:none}section.cerrada .sh p{display:none}
 .stats div .k{font-size:12px;color:var(--ink2)}.stats div .v{font-size:22px;font-weight:650;letter-spacing:-.02em}
 
 .two{grid-template-columns:1fr 1fr}
+.tres{grid-template-columns:repeat(3,1fr);margin-bottom:12px}
+@media (max-width:640px){.tres{gap:8px}.tres .card{padding:12px 10px}.tres .tile .val{font-size:22px}.tres .lab{flex-direction:column;align-items:flex-start;gap:4px}.tres .cmp{font-size:11.5px}}
 svg{display:block;width:100%;height:auto;overflow:visible}
 svg text{fill:var(--ink2);font-size:11px;font-variant-numeric:tabular-nums}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--ink2);margin:0 0 6px}
@@ -534,7 +536,22 @@ function render(D) {
     h("div", { class: "note", style: "margin:14px 0 0" }, llega ? `A este ritmo llegaría a 1.000 el ${llega.getDate()} de ${["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"][llega.getMonth()]} de ${llega.getFullYear()}.` : ""));
   const cL = h("div", { class: "card" }, h("h3", {}, "Seguidores día a día"), h("p", { class: "note" }, "Su total contra la ruta que lleva a 1.000 el 28 de febrero."));
   lineaSeguidores(cL, dias);
-  app.append(seccion("meta", "La meta", null, h("div", { class: "grid meta" }, cM, cL)));
+  // Crecimiento porcentual: real cuando hay historia suficiente; si no, proyección lineal al ritmo de la última semana.
+  const pc = (x) => nul(x) ? "–" : (x > 0 ? "+" : x < 0 ? "−" : "") + (Math.abs(x) >= 100 ? fmt(Math.abs(x)) : fmtD(Math.abs(x), 1)) + " %";
+  const hist = dias.filter((d) => d.seg).map((d) => ({ d: d.d, seg: d.seg })); if (hist.length && D.inicio && D.inicio.fecha < hist[0].d) hist.unshift({ d: D.inicio.fecha, seg: D.inicio.seguidores });
+  const hace = (n) => { const f = masDias(D.hoy, -n); return hist.filter((x) => x.d <= f).pop(); };
+  const baseHoy = segAhora && ganHoy !== null ? segAhora - ganHoy : null, pHoy = baseHoy ? 100 * ganHoy / baseHoy : null, pProm = ritmoReal !== null && segAhora ? 100 * ritmoReal / segAhora : null;
+  const periodo = (n, nombre) => { const a = hace(n);
+    if (a && a.seg) return { v: pc(100 * (segAhora - a.seg) / a.seg), real: true, cmp: `De ${fmt(a.seg)} a ${fmt(segAhora)} en ${nombre}` };
+    if (ritmoReal === null || !segAhora) return { v: "–", real: false, cmp: "Sin datos todavía" };
+    const g = ritmoReal * n; return { v: pc(100 * g / segAhora), real: false, cmp: `Al ritmo de la última semana (${fmtD(ritmoReal)} al día) serían ${sgn(g)} en ${nombre}` }; };
+  const pm = periodo(30, "30 días"), pa = periodo(365, "un año"), desde = hist[0];
+  const tCre = (label, v, real, cmp) => h("div", { class: "card tile" }, h("div", { class: "lab" }, label, real === null ? null : pill(real ? "good" : "neu", real ? "Real" : "Proyección")), h("div", { class: "val num" }, v), h("div", { class: "cmp" }, cmp));
+  const cre = h("div", { class: "grid tres" },
+    tCre("Crecimiento diario", pc(pHoy), pHoy === null ? null : true, `Hoy ${sgn(ganHoy)} sobre ${fmt(baseHoy)} · promedio de la semana ${pc(pProm)} al día`),
+    tCre("Crecimiento mensual", pm.v, pm.v === "–" ? null : pm.real, pm.cmp), tCre("Crecimiento anual", pa.v, pa.v === "–" ? null : pa.real, pa.cmp));
+  const notaCre = desde && desde.seg && segAhora ? h("p", { class: "note", style: "margin:0 2px 12px" }, `Desde el ${dCorta(desde.d)} ha crecido ${pc(100 * (segAhora - desde.seg) / desde.seg)} (de ${fmt(desde.seg)} a ${fmt(segAhora)}). El mensual y el anual pasan de "Proyección" a "Real" cuando haya 30 días y un año de historia. Referencia aproximada: suele citarse que una cuenta constante crece entre 0,5 % y 2 % al mes (dato de CreatorsJet, sin método publicado); las cuentas pequeñas crecen mucho más rápido en porcentaje.`) : null;
+  app.append(seccion("meta", "La meta y el crecimiento", null, cre, notaCre, h("div", { class: "grid meta" }, cM, cL)));
 
   // ===== TENDENCIA =====
   const c0 = h("div", { class: "card" }, h("h3", {}, "Seguidores netos por día"), h("p", { class: "note" }, "Cuántos ganó cada día."));
