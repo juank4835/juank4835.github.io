@@ -527,11 +527,22 @@ function render(D) {
   }
   let funC = null;
   if (!nul(hoyN.eng) && diaHoy.v) {
-    const pcT = (D.hoyPubs || []).reduce((a, x) => a + (x.pc || 0), 0), pasos2 = [["Vistas", "personas que vieron algo suyo hoy", diaHoy.v, null], ["Interacciones", "likes, respuestas, clics y demás", hoyN.eng, diaHoy.v], ["Visitas al perfil", "entraron a ver quién es usted", pcT, hoyN.eng], ["Seguidores ganados", "lo siguieron hoy", ganHoy, pcT]];
-    funC = h("div", { class: "card hor" }, h("div", { class: "lab" }, "El embudo de hoy: de verlo a seguirlo", ganHoy !== null && diaHoy.v ? pill("neu", `${fmtD(1000 * ganHoy / diaHoy.v, 1)} seguidores por cada 1.000 vistas`) : null),
-      h("div", { class: "fun" }, ...pasos2.map(([k, sub, v, prev]) => { const r = prev ? Math.min(100, 100 * (v || 0) / prev) : 100;
-        return h("div", { class: "f" }, h("div", { class: "fk" }, k, h("small", {}, prev ? `${fmtD(r, r < 10 ? 1 : 0)} de cada 100 del paso anterior` : sub)), h("div", { class: "fb", title: sub }, h("i", { style: `width:${r.toFixed(1)}%` })), h("div", { class: "fv" }, fmt(v))); })),
-      h("div", { class: "note", style: "margin:10px 0 0" }, "Cada barra muestra cuántos pasan al siguiente paso. La más corta le dice dónde se le está quedando la gente. El último paso es aproximado: algunos seguidores de hoy llegan por trinos de días anteriores."));
+    // Datos del embudo por día: vistas, interacciones, visitas al perfil y seguidores. Solo entran días que tienen los cuatro.
+    const pcHoy = (D.hoyPubs || []).reduce((a, x) => a + (x.pc || 0), 0);
+    const porDia = N.map((n) => { const dd = D.dias.find((x) => x.d === n.d) || {}, esHoy = n.d === D.hoy;
+      return { d: n.d, v: dd.v, eng: n.eng, pc: esHoy ? pcHoy : !nul(n.pc) ? n.pc : n.an && dd.vR ? Math.round(n.cpRv * dd.vR) : null, gan: esHoy ? ganHoy : n.gan }; }).filter((x) => x.v && !nul(x.eng) && !nul(x.pc) && !nul(x.gan));
+    const periodos = [["Hoy", porDia.filter((x) => x.d === D.hoy)], ["Últimos 7 días", porDia.filter((x) => x.d > masDias(D.hoy, -7))], ["Todo el periodo", porDia]];
+    let sel = 0; const cuerpo = h("div", {});
+    const pinta = () => { const ds = periodos[sel][1], S = (k) => ds.reduce((a, x) => a + (x[k] || 0), 0), v = S("v"), eng = S("eng"), pcT = S("pc"), gan = S("gan");
+      const pasos2 = [["Vistas", "personas que vieron algo suyo", v, null], ["Interacciones", "likes, respuestas, clics y demás", eng, v], ["Visitas al perfil", "entraron a ver quién es usted", pcT, eng], ["Seguidores ganados", "lo siguieron", gan, pcT]];
+      const falta = sel > 0 && ds.length <= 1;
+      cuerpo.replaceChildren(
+        h("div", { class: "fun" }, ...pasos2.map(([k, sub, val, prev]) => { const r = prev ? Math.max(0, Math.min(100, 100 * (val || 0) / prev)) : 100;
+          return h("div", { class: "f" }, h("div", { class: "fk" }, k, h("small", {}, prev ? `${fmtD(r, r < 10 ? 1 : 0)} de cada 100 del paso anterior` : sub)), h("div", { class: "fb", title: sub }, h("i", { style: `width:${r.toFixed(1)}%` })), h("div", { class: "fv" }, fmt(val))); })),
+        h("div", { class: "note", style: "margin:10px 0 0" }, (sel === 0 ? "" : `Suma de ${ds.length} ${ds.length === 1 ? "día" : "días"} con datos completos${ds.length ? " (" + dCorta(ds[0].d) + (ds.length > 1 ? " a " + dCorta(ds[ds.length - 1].d) : "") + ")" : ""}. `) + (falta ? "Por ahora solo hoy tiene interacciones guardadas; los días anteriores se llenan esta noche. " : "") + (v ? `En total, ${fmtD(1000 * gan / v, 1)} seguidores por cada 1.000 vistas. ` : "") + "Cada barra muestra cuántos pasan al siguiente paso; la más corta le dice dónde se le queda la gente. El último paso es aproximado: algunos seguidores llegan por trinos de días anteriores.")); };
+    const bot = h("div", { class: "seg", role: "group", style: "margin:10px 0 0" });
+    periodos.forEach(([lab], i) => { const b = h("button", { "aria-pressed": String(i === sel) }, lab); b.onclick = () => { sel = i; [...bot.children].forEach((x) => x.setAttribute("aria-pressed", String(x === b))); pinta(); }; bot.append(b); });
+    funC = h("div", { class: "card hor" }, h("div", { class: "lab" }, "El embudo: de verlo a seguirlo"), bot, cuerpo); pinta();
   }
   app.append(seccion("hoy", "Hoy", `${dSem(D.hoy)} ${dCorta(D.hoy)} · el día va de 12 a. m. a 12 a. m., hora de Bogotá`, h("div", { class: "grid hoy" }, ahora, hero, tiles, semC, cont, funC, horC)));
 
