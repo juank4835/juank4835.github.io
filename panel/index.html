@@ -386,6 +386,10 @@ async function main() {
   app.append(h("p", { class: "sub", style: "margin-top:16px" }, "Seguidores por 1.000 vistas usa la foto horaria de seguidores: X no dice qué trino trajo cada seguidor. ", h("a", { class: "link", href: API + "/panel", target: "_blank" }, "Ver todas las cifras en tabla")));
 }
 main();
+// Se recarga sola cada 15 min (si la pestaña está a la vista; si no, al volver a ella).
+let _cargada = Date.now();
+const _recargar = () => { if (!document.hidden && Date.now() - _cargada >= 15 * 60000) location.reload(); };
+setInterval(_recargar, 60000); document.addEventListener("visibilitychange", _recargar);
 </script>
 </body>
 </html>
