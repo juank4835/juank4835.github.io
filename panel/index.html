@@ -426,7 +426,8 @@ function render(D) {
   const N = D.norte.slice().sort((a, b) => a.d.localeCompare(b.d));
   const hoyN = N.find((n) => n.d === D.hoy) || {}, ayerN = N.filter((n) => n.d < D.hoy).pop() || {};
   const horas = Object.keys(D.seguidoresAhora || {}).map(Number).sort((a, b) => a - b);
-  const segAhora = horas.length ? D.seguidoresAhora[horas[horas.length - 1]] : (dias.filter((d) => d.seg).pop() || {}).seg;
+  const enVivo = !nul(D.segVivo), segAhora = enVivo ? D.segVivo : horas.length ? D.seguidoresAhora[horas[horas.length - 1]] : (dias.filter((d) => d.seg).pop() || {}).seg;
+  const hCorte = (k) => k === 0 ? "12 a. m." : k === 12 ? "12 m." : k < 12 ? k + " a. m." : (k - 12) + " p. m.";
   const segAyer = (dias.filter((d) => d.d < D.hoy && d.seg).pop() || {}).seg;
   const ganHoy = segAhora && segAyer ? segAhora - segAyer : !nul(hoyN.gan) ? hoyN.gan : null;
   if (segAhora) { const t = dias.find((d) => d.d === D.hoy); if (t) t.seg = segAhora; else dias.push({ d: D.hoy, seg: segAhora }); }
@@ -444,7 +445,7 @@ function render(D) {
   const metaGan = 10, okGan = ganHoy !== null && ganHoy >= metaGan;
   const hero = h("div", { class: "card hero" },
     h("div", { class: "lab" }, "Seguidores netos hoy", ganHoy === null ? pill("neu", "Sin dato") : okGan ? pill("good", "Meta de 10 cumplida") : pill("neu", `Faltan ${metaGan - ganHoy} para la meta de 10`)),
-    h("div", { class: "duo" }, h("div", {}, h("div", { class: "big num" }, sgn(ganHoy)), h("div", { class: "cap" }, "ganados hoy")), h("div", {}, h("div", { class: "tot num" }, fmt(segAhora)), h("div", { class: "cap" }, "seguidores en total"))),
+    h("div", { class: "duo" }, h("div", {}, h("div", { class: "big num" }, sgn(ganHoy)), h("div", { class: "cap" }, "ganados hoy")), h("div", {}, h("div", { class: "tot num" }, fmt(segAhora)), h("div", { class: "cap" }, "seguidores en total" + (enVivo ? " · en vivo" : horas.length ? " · dato de las " + hCorte(horas[horas.length - 1]) : "")))),
     h("div", { class: "ctx" }, "Ayer ganó ", h("b", { class: "num" }, sgn(ayerN.gan)), " · le faltan ", h("b", { class: "num" }, fmt(META.metaSeg - (segAhora || 0))), " para 1.000"),
     h("div", { style: "margin-top:auto;padding-top:14px" }));
   horasHoy(hero.lastChild, D.seguidoresAhora || {}, segAhora !== undefined && ganHoy !== null ? segAhora - ganHoy : null);
