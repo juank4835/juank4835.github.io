@@ -330,6 +330,34 @@ async function main() {
   }
   app.append(c8);
 
+  // Cómo le fue con cada cuenta
+  const c9 = h("div", { class: "card", style: "margin-top:16px" }, h("h2", {}, "Cómo le fue con cada cuenta"),
+    h("p", { class: "note" }, "Sus respuestas agrupadas por la cuenta a la que respondió, desde el 1 de diciembre. Clics = visitas a su perfil que trajeron esas respuestas. Resp. recibidas = cuántas personas le contestaron."));
+  if (!D.porCuenta) c9.append(h("p", {}, "Falta pegar el programa nuevo en Cloudflare para ver esta tabla."));
+  else {
+    const fmtSeg = (n) => n == null ? "–" : n >= 1e6 ? (n / 1e6).toLocaleString("es-CO", { maximumFractionDigits: 1 }) + " M" : n >= 1e3 ? Math.round(n / 1e3) + " mil" : String(n);
+    const ordenes = { "Vistas promedio": "vProm", "Clics al perfil": "pc", "Likes promedio": "lProm", "Más respuestas": "n" };
+    let orden = "Vistas promedio", soloMedianas = false;
+    const cont9 = h("div", { style: "overflow-x:auto" });
+    const pintar9 = () => {
+      const k = ordenes[orden];
+      const filas = D.porCuenta.filter((x) => !soloMedianas || (x.seg >= 1e5 && x.seg <= 1e6)).slice().sort((a, b) => (b[k] || 0) - (a[k] || 0) || b.v - a.v).slice(0, 25);
+      const tb = h("table", {}, h("tr", {}, h("th", {}, "Cuenta"), h("th", { class: "num" }, "Seguidores"), h("th", { class: "num" }, "Respuestas"), h("th", { class: "num" }, "Vistas c/u"), h("th", { class: "num" }, "Likes c/u"), h("th", { class: "num" }, "Clics"), h("th", { class: "num" }, "Resp. recibidas"), h("th", {}, "Mejor respuesta")));
+      for (const x of filas) tb.append(h("tr", {},
+        h("td", {}, h("a", { class: "link", href: "https://x.com/" + x.a, target: "_blank", rel: "noopener" }, "@" + x.a)),
+        h("td", { class: "num" }, fmtSeg(x.seg)), h("td", { class: "num" }, fmt(x.n)), h("td", { class: "num" }, fmt(x.vProm)), h("td", { class: "num" }, fmt1(x.lProm)),
+        h("td", { class: "num" }, fmt(x.pc)), h("td", { class: "num" }, fmt(x.r)),
+        h("td", {}, x.mejor ? h("a", { class: "link", href: `https://x.com/${D.cuenta}/status/${x.mejor.id}`, target: "_blank", rel: "noopener" }, fmt(x.mejor.l) + " likes · " + fmt(x.mejor.v) + " vistas") : "–")));
+      cont9.replaceChildren(tb);
+    };
+    const g9 = h("div", { class: "seg", role: "group" });
+    for (const k of Object.keys(ordenes)) { const b = h("button", { "aria-pressed": String(k === orden) }, k); b.onclick = () => { orden = k; [...g9.children].forEach((x) => x.setAttribute("aria-pressed", String(x === b))); pintar9(); }; g9.append(b); }
+    const g10 = h("div", { class: "seg", role: "group" });
+    for (const [lab, val] of [["Todas las cuentas", false], ["Solo 100 mil–1 M", true]]) { const b = h("button", { "aria-pressed": String(val === soloMedianas) }, lab); b.onclick = () => { soloMedianas = val; [...g10.children].forEach((x) => x.setAttribute("aria-pressed", String(x === b))); pintar9(); }; g10.append(b); }
+    c9.append(g9, g10, cont9); pintar9();
+  }
+  app.append(c9);
+
   // Disciplina hoy vs ayer + Top
   const filasD = [
     ["Respuestas (15–25)", (n) => fmt(n.nR), (n) => n.nR >= 15 && n.nR <= 25],
