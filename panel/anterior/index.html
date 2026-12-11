@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Panel · Economía sin cuentos</title>
+<style>
+.viz-root{color-scheme:light;--plane:#f9f9f9;--surface:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e7e7e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.10);
+  --s1:#257de0;--s2:#f47230;--good:#0aac23;--good-text:#006c10;--warn:#fbb315;--crit:#dc3c3d;--wash:rgba(37,125,224,.10)}
+@media (prefers-color-scheme:dark){.viz-root{color-scheme:dark;--plane:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);
+  --s1:#338ced;--s2:#e76624;--good:#0aac23;--good-text:#53c556;--warn:#fbb315;--crit:#dc3c3d;--wash:rgba(51,140,237,.14)}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--plane);color:var(--ink)}
+.viz-root{min-height:100vh;background:var(--plane);color:var(--ink);padding:20px 16px 48px}
+.wrap{max-width:1180px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:16px}
+h1{font-size:22px;margin:0;font-weight:650}
+.sub{color:var(--ink2);font-size:13px}
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+.card{background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:16px}
+.card h2{font-size:15px;margin:0 0 2px;font-weight:600}
+.card .note{color:var(--ink2);font-size:12px;margin:0 0 10px}
+.tile .label{color:var(--ink2);font-size:13px}
+.tile .value{font-size:32px;font-weight:600;margin:4px 0 2px}
+.tile .delta{font-size:13px;color:var(--ink2)}
+.tile .delta.up{color:var(--good-text)}
+.bar{height:8px;border-radius:4px;background:var(--grid);overflow:hidden;margin:8px 0 4px}
+.bar>i{display:block;height:100%;background:var(--s1);border-radius:4px}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--ink2);font-size:11px;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--ink2);margin:0 0 6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:2px;display:inline-block}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.seg button{font:inherit;font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--ring);background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{padding:6px 8px;border-bottom:1px solid var(--grid);text-align:left;vertical-align:top}
+th{color:var(--ink2);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.ok{color:var(--good-text)} .mal{color:var(--crit)}
+.top a{color:inherit;text-decoration:none}
+.top li{list-style:none;padding:10px 0;border-bottom:1px solid var(--grid)}
+.top ol{margin:0;padding:0}
+.top .meta{color:var(--ink2);font-size:12px;margin-top:3px}
+.top .tx{font-size:14px}
+.top b{font-variant-numeric:tabular-nums}
+#tip{color-scheme:inherit;position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--ring);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.12);display:none;z-index:10;min-width:140px}
+#tip .row{display:flex;justify-content:space-between;gap:12px;align-items:center}
+#tip strong{font-variant-numeric:tabular-nums}
+.err{background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:16px;color:var(--crit)}
+a.link{color:var(--s1)}
+  .concl { margin: 12px 0 8px; font-size: 15px; color: var(--ink); }
+.formula{background:var(--plane);border-radius:10px;padding:12px 14px;margin:10px 0 14px}
+.formula .ftext{font-size:17px;font-weight:600;line-height:1.4;margin-top:4px}
+table.dec td{vertical-align:top;padding:10px 8px}
+table.dec .dim{font-weight:600;white-space:nowrap}
+.dk{font-weight:600}.dv{font-size:13px;margin-top:2px}.dv.up{color:var(--s1)}.dv.down{color:var(--ink2)}
+.dd{font-size:12px;color:var(--ink2);margin-top:2px}
+.badge{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--ring);white-space:nowrap}
+.c-alta{font-weight:600}.c-baja{color:var(--ink2)}
+.det{margin-top:14px}.det summary{cursor:pointer;font-weight:600;font-size:14px}
+.detbox h3{font-size:14px;margin:14px 0 4px}
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <header>
+    <div><h1>Panel de @juank4835</h1><div class="sub" id="upd">Cargando datos…</div></div>
+    <div id="sem"></div>
+  </header>
+  <div id="app"></div>
+</div>
+<div id="tip" role="tooltip"></div>
+</div>
+<script>
+const API = "https://alertas-x.juank4835-b06.workers.dev";
+const META = { fecha: "2026-12-07", seg: 173, metaFecha: "2027-02-28", metaSeg: 1000 };
+const $ = (s, el = document) => el.querySelector(s);
+const fmt = (n) => n === null || n === undefined || Number.isNaN(n) ? "–" : Math.round(n).toLocaleString("es-CO");
+const fmt1 = (n) => n === null || n === undefined ? "–" : (+n).toLocaleString("es-CO", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+const dCorta = (d) => { const [y, m, dd] = d.split("-"); return `${+dd} ${["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"][+m - 1]}`; };
+const css = (v) => getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(v).trim();
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function h(tag, attrs = {}, ...kids) { const e = document.createElement(tag); for (const k in attrs) { if (k === "class") e.className = attrs[k]; else e.setAttribute(k, attrs[k]); } for (const c of kids) e.append(c instanceof Node ? c : document.createTextNode(c)); return e; }
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+function tickFmt(v, max) { return max >= 10000 ? (v / 1000).toLocaleString("es-CO") + " mil" : v.toLocaleString("es-CO"); }
+
+// Tooltip
+const tip = $("#tip");
+function showTip(ev, title, rows) {
+  tip.replaceChildren(h("div", { style: "font-weight:600;margin-bottom:4px" }, title));
+  for (const [color, label, value] of rows) {
+    const left = h("span", { style: "display:inline-flex;align-items:center;gap:6px;color:var(--ink2)" });
+    if (color) left.append(h("span", { class: "sw", style: `background:${color}` }));
+    left.append(label);
+    tip.append(h("div", { class: "row" }, left, h("strong", {}, value)));
+  }
+  tip.style.display = "block";
+  const x = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8), y = Math.min(ev.clientY + 14, innerHeight - tip.offsetHeight - 8);
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => (tip.style.display = "none");
+
+// Ejes y grilla comunes
+function frame(svg, W, H, m, max) {
+  const ticks = max === 8 ? 4 : 4;
+  for (let i = 0; i <= ticks; i++) {
+    const v = max * i / ticks, y = H - m.b - (H - m.t - m.b) * i / ticks;
+    el("line", { x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: i === 0 ? css("--axis") : css("--grid"), "stroke-width": 1 }, svg);
+    el("text", { x: m.l - 6, y: y + 4, "text-anchor": "end" }, svg).textContent = tickFmt(Math.round(v * 100) / 100, max);
+  }
+}
+
+// Columnas (simples o apiladas) con línea de referencia opcional
+function columnas(cont, datos, series, { ref = null, W = 560, H = 240, fmtV = fmt, enteros = false } = {}) {
+  const m = { t: 16, r: ref ? 64 : 12, b: 28, l: 48 };
+  const tot = datos.map((d) => series.reduce((a, s) => a + (d[s.key] || 0), 0));
+  const crudo = Math.max(...tot, ref ? ref.v * 1.2 : 0, 1); const max = enteros && crudo <= 8 ? (crudo <= 4 ? 4 : 8) : niceMax(crudo);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }); cont.append(svg);
+  frame(svg, W, H, m, max);
+  const band = (W - m.l - m.r) / datos.length, bw = Math.min(24, band * 0.6);
+  const y = (v) => H - m.b - (H - m.t - m.b) * v / max;
+  datos.forEach((d, i) => {
+    const x = m.l + band * i + (band - bw) / 2;
+    let base = 0;
+    const visibles = series.filter((s) => (d[s.key] || 0) > 0);
+    visibles.forEach((s, j) => {
+      const v = d[s.key] || 0, y0 = y(base), y1 = y(base + v), top = j === visibles.length - 1;
+      const hgt = Math.max(0, y0 - y1 - (j > 0 ? 2 : 0)); // 2px de separación entre segmentos
+      const yy = y1;
+      const r = top ? Math.min(4, hgt) : 0;
+      const p = top
+        ? `M${x},${yy + hgt} V${yy + r} Q${x},${yy} ${x + r},${yy} H${x + bw - r} Q${x + bw},${yy} ${x + bw},${yy + r} V${yy + hgt} Z`
+        : `M${x},${yy + hgt} V${yy} H${x + bw} V${yy + hgt} Z`;
+      el("path", { d: p, fill: s.color }, svg);
+      base += v;
+    });
+    if (tot[i] > 0) el("text", { x: x + bw / 2, y: y(tot[i]) - 5, "text-anchor": "middle", style: "fill:var(--ink)" }, svg).textContent = fmtV(tot[i]);
+    el("text", { x: x + bw / 2, y: H - m.b + 16, "text-anchor": "middle" }, svg).textContent = dCorta(d.d);
+    const hit = el("rect", { x: m.l + band * i, y: m.t, width: band, height: H - m.t - m.b, fill: "transparent", tabindex: 0 }, svg);
+    const tipF = (ev) => showTip(ev, dCorta(d.d), series.map((s) => [s.color, s.label, fmtV(d[s.key] || 0)]).concat(series.length > 1 ? [[null, "Total", fmtV(tot[i])]] : []).concat(ref ? [[null, ref.label, fmtV(ref.v)]] : []));
+    hit.addEventListener("pointermove", tipF); hit.addEventListener("pointerleave", hideTip);
+    hit.addEventListener("focus", (e) => { const b = hit.getBoundingClientRect(); tipF({ clientX: b.x + b.width / 2, clientY: b.y + 20 }); }); hit.addEventListener("blur", hideTip);
+  });
+  if (ref) {
+    el("line", { x1: m.l, x2: W - m.r, y1: y(ref.v), y2: y(ref.v), stroke: css("--ink2"), "stroke-width": 1.5, "stroke-dasharray": "6 4" }, svg);
+    el("text", { x: W - m.r + 4, y: y(ref.v) + 4, style: "fill:var(--ink2)" }, svg).textContent = `${ref.label} ${fmtV(ref.v)}`;
+  }
+}
+
+// Línea de seguidores con la ruta a la meta como referencia
+function lineaSeguidores(cont, dias) {
+  const pts = dias.filter((d) => d.seg !== null && d.seg !== undefined);
+  const W = 560, H = 260, m = { t: 16, r: 84, b: 28, l: 48 };
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }); cont.append(svg);
+  if (!pts.length) return;
+  const t0 = Date.parse(pts[0].d), t1 = Math.max(Date.parse(pts[pts.length - 1].d), t0 + 86400000);
+  const ruta = (t) => META.seg + (META.metaSeg - META.seg) * (t - Date.parse(META.fecha)) / (Date.parse(META.metaFecha) - Date.parse(META.fecha));
+  const vals = pts.map((p) => p.seg).concat([ruta(t0), ruta(t1)]);
+  const lo = Math.floor(Math.min(...vals) / 10) * 10 - 10, hi = lo + 4 * Math.ceil((Math.max(...vals) + 5 - lo) / 20) * 5;
+  const x = (t) => m.l + (W - m.l - m.r) * (t - t0) / (t1 - t0), y = (v) => H - m.b - (H - m.t - m.b) * (v - lo) / (hi - lo);
+  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, yy = y(v); el("line", { x1: m.l, x2: W - m.r, y1: yy, y2: yy, stroke: i === 0 ? css("--axis") : css("--grid") }, svg); el("text", { x: m.l - 6, y: yy + 4, "text-anchor": "end" }, svg).textContent = fmt(v); }
+  el("line", { x1: x(t0), x2: x(t1), y1: y(ruta(t0)), y2: y(ruta(t1)), stroke: css("--ink2"), "stroke-width": 1.5, "stroke-dasharray": "6 4" }, svg);
+  el("text", { x: x(t0) + 4, y: y(ruta(t0)) - 6 }, svg).textContent = "Ruta a 1.000";
+  const path = pts.map((p, i) => `${i ? "L" : "M"}${x(Date.parse(p.d))},${y(p.seg)}`).join(" ");
+  el("path", { d: path + ` L${x(Date.parse(pts[pts.length - 1].d))},${H - m.b} L${x(t0)},${H - m.b} Z`, fill: css("--wash") }, svg);
+  el("path", { d: path, fill: "none", stroke: css("--s1"), "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+  pts.forEach((p) => el("text", { x: x(Date.parse(p.d)), y: H - m.b + 16, "text-anchor": "middle" }, svg).textContent = dCorta(p.d));
+  const last = pts[pts.length - 1];
+  el("circle", { cx: x(Date.parse(last.d)), cy: y(last.seg), r: 4.5, fill: css("--s1"), stroke: css("--surface"), "stroke-width": 2 }, svg);
+  el("text", { x: x(Date.parse(last.d)) + 8, y: y(last.seg) - 8, style: "fill:var(--ink);font-weight:600" }, svg).textContent = fmt(last.seg);
+  // Crosshair
+  const vline = el("line", { y1: m.t, y2: H - m.b, stroke: css("--axis"), visibility: "hidden" }, svg);
+  const hit = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" }, svg);
+  hit.addEventListener("pointermove", (ev) => {
+    const b = svg.getBoundingClientRect(), px = (ev.clientX - b.left) * W / b.width;
+    let best = pts[0]; for (const p of pts) if (Math.abs(x(Date.parse(p.d)) - px) < Math.abs(x(Date.parse(best.d)) - px)) best = p;
+    const bx = x(Date.parse(best.d)); vline.setAttribute("x1", bx); vline.setAttribute("x2", bx); vline.setAttribute("visibility", "visible");
+    showTip(ev, dCorta(best.d), [[css("--s1"), "Seguidores", fmt(best.seg)], [null, "Ruta a 1.000", fmt(ruta(Date.parse(best.d)))]]);
+  });
+  hit.addEventListener("pointerleave", () => { vline.setAttribute("visibility", "hidden"); hideTip(); });
+}
+
+// Barras horizontales (una medida)
+function barrasH(cont, filas, key, fmtV, etiqueta) {
+  cont.replaceChildren();
+  const W = Math.max(520, Math.round(cont.parentElement ? cont.parentElement.clientWidth - 34 : 520)), rowH = 30, m = { t: 4, r: 64, b: 4, l: 190 }, H = m.t + m.b + rowH * filas.length;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }); cont.append(svg);
+  const max = Math.max(...filas.map((f) => f[key] || 0), 0.0001);
+  filas.forEach((f, i) => {
+    const y = m.t + i * rowH + 6, bh = 18, w = (W - m.l - m.r) * (f[key] || 0) / max;
+    el("text", { x: m.l - 8, y: y + 13, "text-anchor": "end", style: "fill:var(--ink)" }, svg).textContent = f.k + " (" + f.n + ")";
+    if (w > 0) { const r = Math.min(4, w); el("path", { d: `M${m.l},${y} H${m.l + w - r} Q${m.l + w},${y} ${m.l + w},${y + r} V${y + bh - r} Q${m.l + w},${y + bh} ${m.l + w - r},${y + bh} H${m.l} Z`, fill: css("--s1"), opacity: f.n < 5 ? 0.4 : 1 }, svg); }
+    el("text", { x: m.l + w + 6, y: y + 13, style: "fill:var(--ink)" }, svg).textContent = f[key] === null ? "–" : fmtV(f[key]);
+    const hit = el("rect", { x: 0, y: m.t + i * rowH, width: W, height: rowH, fill: "transparent" }, svg);
+    hit.addEventListener("pointermove", (ev) => showTip(ev, f.k, [[null, "Publicaciones", fmt(f.n)], [null, "Vistas c/u", fmt(f.v)], [null, "Likes c/u", fmt1(f.l)], [null, "Seg./1.000 vistas", f.s1k === null ? "–" : f.s1k.toLocaleString("es-CO")]]));
+    hit.addEventListener("pointerleave", hideTip);
+  });
+}
+
+function tile(label, value, delta, extra) {
+  const t = h("div", { class: "card tile" }, h("div", { class: "label" }, label), h("div", { class: "value" }, value));
+  if (extra) t.append(extra);
+  if (delta) t.append(h("div", { class: "delta" + (delta.up ? " up" : "") }, delta.txt));
+  return t;
+}
+function estado(ok, texto) { return h("span", { class: ok ? "ok" : "mal" }, (ok ? "✓ " : "✗ ") + texto); }
+
+async function main() {
+  let D;
+  try { const r = await fetch(API + "/panel.json", { cache: "no-store" }); D = await r.json(); if (D.error) throw new Error(D.error); }
+  catch (e) {
+    // Si el worker todavía no tiene /panel.json, se muestra el panel en tabla.
+    $("#upd").textContent = "Vista en tabla (los gráficos aparecen cuando el programa tenga la versión nueva).";
+    $("#app").append(h("iframe", { src: API + "/panel", style: "width:100%;height:85vh;border:0;border-radius:12px;background:#fff", title: "Panel en tabla" }));
+    return;
+  }
+  const app = $("#app");
+  $("#upd").textContent = "Actualizado " + new Date(D.actualizado).toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "medium", timeStyle: "short" }) + " (hora de Bogotá)";
+  const dias = D.dias.filter((d) => d.d >= META.fecha);
+  const N = D.norte.slice().sort((a, b) => a.d.localeCompare(b.d));
+  const hoyN = N.find((n) => n.d === D.hoy) || {}, ayerN = N.filter((n) => n.d < D.hoy).pop() || {};
+  const horas = Object.keys(D.seguidoresAhora).map(Number).sort((a, b) => a - b);
+  const segAhora = horas.length ? D.seguidoresAhora[horas[horas.length - 1]] : (dias.filter((d) => d.seg).pop() || {}).seg;
+  const segAyer = (dias.filter((d) => d.d < D.hoy && d.seg).pop() || {}).seg;
+  const ganHoy = segAhora && segAyer ? segAhora - segAyer : hoyN.gan ?? null;
+  if (segAhora) { const t = dias.find((d) => d.d === D.hoy); if (t) t.seg = segAhora; else dias.push({ d: D.hoy, seg: segAhora }); }
+
+  // Semáforo simple
+  const malas = [hoyN.nR > 25 && "más de 25 respuestas", hoyN.rapidas > 0 && `${hoyN.rapidas} respuestas a menos de 8 min`].filter(Boolean);
+  const color = malas.length ? css("--warn") : css("--good");
+  $("#sem").replaceChildren(h("span", { class: "status" }, h("span", { class: "dot", style: `background:${color}` }), malas.length ? "Ojo: " + malas.join(", ") : "Normal"));
+
+  // KPIs
+  const diasRest = Math.max(1, Math.round((Date.parse(META.metaFecha) - Date.now()) / 86400000));
+  const falta = META.metaSeg - (segAhora || 0), ritmo = falta / diasRest;
+  const d7 = dias.filter((d) => d.seg).slice(-8); const ritmoReal = d7.length > 1 ? (d7[d7.length - 1].seg - d7[0].seg) / (d7.length - 1) : null;
+  const prog = h("div", { class: "bar" }, h("i", { style: `width:${Math.min(100, 100 * ((segAhora || 0) - META.seg) / (META.metaSeg - META.seg)).toFixed(1)}%` }));
+  app.append(h("div", { class: "grid kpis" },
+    tile("Seguidores", fmt(segAhora), ganHoy !== null ? { up: ganHoy > 0, txt: `${ganHoy >= 0 ? "+" : ""}${ganHoy} hoy · meta 10 al día` } : null),
+    tile("Camino a 1.000 (28 feb)", `${fmt(falta)} faltan`, { up: ritmoReal !== null && ritmoReal >= ritmo, txt: `Necesita ${fmt1(ritmo)} al día · lleva ${ritmoReal === null ? "–" : fmt1(ritmoReal)}` }, prog),
+    tile("Aciertos hoy", fmt(hoyN.aciertos ?? 0), { up: (hoyN.aciertos || 0) >= 3, txt: `Respuestas con más de 1.000 vistas · meta 3 · ayer ${fmt(ayerN.aciertos)}` }),
+    tile("Clic al perfil hoy", hoyN.cpR || "–", { up: (hoyN.cpRv || 0) >= 0.01, txt: `De cada 100 que ven su respuesta · meta 1 % · ayer ${ayerN.cpR || "–"}` }),
+  ));
+
+  // Gráficos
+  const c1 = h("div", { class: "card" }, h("h2", {}, "Seguidores"), h("p", { class: "note" }, "Total cada noche, comparado con el ritmo que lleva a 1.000 el 28 de febrero."));
+  lineaSeguidores(c1, dias);
+  const c2 = h("div", { class: "card" }, h("h2", {}, "Vistas por día"), h("p", { class: "note" }, "De dónde viene el alcance."),
+    h("div", { class: "legend" }, h("span", {}, h("span", { class: "sw", style: `background:${css("--s1")}` }), "Respuestas"), h("span", {}, h("span", { class: "sw", style: `background:${css("--s2")}` }), "Posts propios")));
+  columnas(c2, dias.filter((d) => d.v !== undefined), [{ key: "vR", label: "Respuestas", color: css("--s1") }, { key: "vP", label: "Posts propios", color: css("--s2") }]);
+  const c3 = h("div", { class: "card" }, h("h2", {}, "Seguidores por cada 1.000 vistas"), h("p", { class: "note" }, "Qué tan bien convierte el alcance en seguidores. Solo días completos."));
+  columnas(c3, N.filter((n) => n.d < D.hoy).map((n) => ({ d: n.d, s: n.s1k === "-" ? 0 : +n.s1k })), [{ key: "s", label: "Seg./1.000 vistas", color: css("--s1") }], { ref: { v: 1, label: "Meta" }, fmtV: (v) => (+v).toLocaleString("es-CO", { maximumFractionDigits: 2 }) });
+  const c4 = h("div", { class: "card" }, h("h2", {}, "Aciertos por día"), h("p", { class: "note" }, "Respuestas que pasaron de 1.000 vistas."));
+  columnas(c4, N.map((n) => ({ d: n.d, a: n.aciertos })), [{ key: "a", label: "Aciertos", color: css("--s1") }], { ref: { v: 3, label: "Meta" }, enteros: true });
+  app.append(h("div", { class: "grid two", style: "margin-top:16px" }, c1, c2, c3, c4));
+
+  // Qué hacer para crecer (decisiones)
+  const dims = [["Tema", "Por tema", "Hable de"], ["Cuenta", "Por tamaño de la cuenta a la que respondió", "Responda a cuentas de"], ["Momento", "Por rapidez (minutos tras el trino original)", "Responda"], ["Hora", "Por hora del día", "Publique de"]];
+  const nombre = (d, k) => k === "Otro" ? "temas sueltos" : d === "Cuenta" ? k + " seguidores" : d === "Momento" ? k + " después del trino" : k;
+  const conf = (n) => n >= 20 ? ["Alta", "c-alta"] : n >= 10 ? ["Media", "c-media"] : ["Baja", "c-baja"];
+  const xf = (v) => "×" + v.toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const analisis = dims.map(([d, key, verbo]) => {
+    const g = (D.grupos[key] || []).filter((f) => f.n > 0), N = g.reduce((a, f) => a + f.n, 0) || 1;
+    const pv = g.reduce((a, f) => a + f.v * f.n, 0) / N || 1, pl = g.reduce((a, f) => a + f.l * f.n, 0) / N || 1;
+    const filas = g.map((f) => ({ ...f, iv: f.v / pv, il: f.l / pl, idx: (f.v / pv + f.l / pl) / 2 }));
+    const ok = filas.filter((f) => f.n >= 5).sort((a, b) => b.idx - a.idx);
+    return { d, verbo, filas, best: ok[0], worst: ok[ok.length - 1], pv, pl };
+  });
+  const c5 = h("div", { class: "card", style: "margin-top:16px" }, h("h2", {}, "Qué hacer para crecer"),
+    h("p", { class: "note" }, "Compara cada grupo con su promedio desde que hay datos (1 de diciembre). ×1,0 = su promedio; ×2,0 = rinde el doble (mezcla vistas y likes). Solo cuenta grupos con 5 publicaciones o más."));
+  const formula = analisis.filter((a) => a.best).map((a) => a.verbo.toLowerCase() + " " + nombre(a.d, a.best.k));
+  if (formula.length) c5.append(h("div", { class: "formula" }, h("div", { class: "label" }, "Su fórmula ganadora hoy"), h("div", { class: "ftext" }, formula.join(" · ").replace(/^./, (c) => c.toUpperCase()))));
+  const tbd = h("table", { class: "dec" }, h("tr", {}, h("th", {}, ""), h("th", {}, "✅ Haga más"), h("th", {}, "⛔ Evite"), h("th", {}, "Confianza")));
+  for (const a of analisis) {
+    if (!a.best) continue;
+    const c = conf(Math.min(a.best.n, a.worst.n));
+    const celda = (f, cls) => h("td", {}, h("div", { class: "dk" }, nombre(a.d, f.k)), h("div", { class: "dv " + cls }, xf(f.idx) + " su promedio"), h("div", { class: "dd" }, fmt(f.v) + " vistas · " + fmt1(f.l) + " likes c/u · " + f.n + " publ." + (f.sgA != null ? " · " + (+f.sgA).toLocaleString("es-CO", { maximumFractionDigits: 1 }) + " seguidores ganados" : "")));
+    tbd.append(h("tr", {}, h("td", { class: "dim" }, a.d), celda(a.best, "up"), celda(a.worst, "down"), h("td", {}, h("span", { class: "badge " + c[1] }, c[0]))));
+  }
+  c5.append(tbd);
+  // Detalle: índice por grupo con línea de promedio
+  const det = h("details", { class: "det" }, h("summary", {}, "Ver el detalle de cada grupo"));
+  for (const a of analisis) {
+    const box = h("div", { class: "detbox" }, h("h3", {}, a.d));
+    const filas = a.filas.slice(); if (a.d === "Tema") filas.sort((x, y) => y.idx - x.idx);
+    const W = 560, rowH = 26, m = { t: 18, r: 56, b: 4, l: 200 }, H = m.t + m.b + rowH * filas.length;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }); box.append(svg);
+    const max = Math.max(2, ...filas.map((f) => f.idx)), sx = (v) => m.l + (W - m.l - m.r) * v / max;
+    el("line", { x1: sx(1), x2: sx(1), y1: m.t - 4, y2: H - m.b, stroke: css("--ink2"), "stroke-width": 1.5, "stroke-dasharray": "4 4" }, svg);
+    el("text", { x: sx(1), y: 11, "text-anchor": "middle", style: "fill:var(--ink2);font-size:11px" }, svg).textContent = "su promedio";
+    filas.forEach((f, i) => {
+      const y = m.t + i * rowH + 5, bh = 16, w = sx(f.idx) - m.l, r = Math.min(4, w);
+      el("text", { x: m.l - 8, y: y + 12, "text-anchor": "end", style: "fill:var(--ink)" }, svg).textContent = nombre(a.d, f.k) + " (" + f.n + ")";
+      el("path", { d: `M${m.l},${y} H${m.l + w - r} Q${m.l + w},${y} ${m.l + w},${y + r} V${y + bh - r} Q${m.l + w},${y + bh} ${m.l + w - r},${y + bh} H${m.l} Z`, fill: f.idx >= 1 ? css("--s1") : css("--axis"), opacity: f.n < 5 ? 0.4 : 1 }, svg);
+      el("text", { x: m.l + w + 6, y: y + 12, style: "fill:var(--ink)" }, svg).textContent = xf(f.idx);
+      const hit = el("rect", { x: 0, y: m.t + i * rowH, width: W, height: rowH, fill: "transparent" }, svg);
+      hit.addEventListener("pointermove", (ev) => showTip(ev, nombre(a.d, f.k), [[null, "Publicaciones", fmt(f.n)], [null, "Vistas c/u", fmt(f.v) + " (" + xf(f.iv) + ")"], [null, "Likes c/u", fmt1(f.l) + " (" + xf(f.il) + ")"], [null, "Seguidores ganados", f.sgA != null ? (+f.sgA).toLocaleString("es-CO", { maximumFractionDigits: 1 }) : "–"]]));
+      hit.addEventListener("pointerleave", hideTip);
+    });
+    det.append(box);
+  }
+  det.append(h("p", { class: "note" }, "Barras azules: por encima de su promedio. Grises: por debajo. Claras: menos de 5 publicaciones (todavía no confiable)."));
+  c5.append(det);
+  app.append(c5);
+
+  // Seguidores atribuidos por trino (likes antes de seguir)
+  const A = D.atrib || {};
+  const c8 = h("div", { class: "card top", style: "margin-top:16px" }, h("h2", {}, "Qué trinos le trajeron seguidores"),
+    h("p", { class: "note" }, "Si un seguidor nuevo le había dado like a un trino antes de seguirlo, ese trino se lleva 1 seguidor; si fue a dos, medio cada uno. Es una aproximación: quien lo sigue sin dar like queda sin atribuir. Los likes de cada día se leen al día siguiente a las 12 m."));
+  if (!A.conectado) c8.append(h("p", {}, "Todavía no está activo. Falta volver a entrar a ", h("a", { class: "link", href: API + "/oauth/login", target: "_blank" }, "/oauth/login"), " para darle a X los permisos de likes y seguidores."));
+  else {
+    const pct = A.nuevos ? Math.round(A.atribuidos / A.nuevos * 100) : 0;
+    c8.append(h("div", { class: "formula" }, h("div", { class: "label" }, "Seguidores nuevos desde que se activó"), h("div", { class: "ftext" }, fmt(A.nuevos || 0) + " nuevos · " + fmt(A.atribuidos || 0) + " atribuidos a un trino (" + pct + " %)")));
+    if (A.lista && A.lista.length) {
+      const ol2 = h("ol");
+      for (const t of A.lista.slice(0, 10)) ol2.append(h("li", {}, h("a", { href: `https://x.com/${D.cuenta}/status/${t.id}`, target: "_blank", rel: "noopener" },
+        h("div", { class: "tx" }, t.tx || "(trino)"),
+        h("div", { class: "meta" }, h("b", {}, (+t.sg).toLocaleString("es-CO", { maximumFractionDigits: 1 })), " seguidores · ", fmt(t.l || 0), " likes · ", fmt(t.v || 0), " vistas · ", t.a ? "@" + t.a + " · " : "", (t.tema || "") + (t.d ? " · " + dCorta(t.d) : "")))));
+      c8.append(ol2);
+    } else c8.append(h("p", { class: "note" }, "Aún no hay seguidores atribuidos. Aparecen después de que se lean los likes del día (12 m.)."));
+  }
+  app.append(c8);
+
+  // Cómo le fue con cada cuenta
+  const c9 = h("div", { class: "card", style: "margin-top:16px" }, h("h2", {}, "Cómo le fue con cada cuenta"),
+    h("p", { class: "note" }, "Sus respuestas agrupadas por la cuenta a la que respondió, desde el 1 de diciembre. Clics = visitas a su perfil que trajeron esas respuestas. Seguidores ganados = seguidores nuevos que le habían dado like a una respuesta suya a esa cuenta (desde el 11 de diciembre). Resp. recibidas = cuántas personas le contestaron."));
+  if (!D.porCuenta) c9.append(h("p", {}, "Falta pegar el programa nuevo en Cloudflare para ver esta tabla."));
+  else {
+    const fmtSeg = (n) => n == null ? "–" : n >= 1e6 ? (n / 1e6).toLocaleString("es-CO", { maximumFractionDigits: 1 }) + " M" : n >= 1e3 ? Math.round(n / 1e3) + " mil" : String(n);
+    const ordenes = { "Seguidores ganados": "sg", "Likes totales": "l", "Likes por respuesta": "lProm", "Vistas por respuesta": "vProm", "Clics al perfil": "pc", "Más respuestas": "n" };
+    let orden = "Likes totales", soloMedianas = false;
+    const cont9 = h("div", { style: "overflow-x:auto" });
+    const pintar9 = () => {
+      const k = ordenes[orden];
+      const filas = D.porCuenta.filter((x) => !soloMedianas || (x.seg >= 1e5 && x.seg <= 1e6)).slice().sort((a, b) => (b[k] || 0) - (a[k] || 0) || b.v - a.v).slice(0, 25);
+      const tb = h("table", {}, h("tr", {}, h("th", {}, "Cuenta"), h("th", { class: "num" }, "Seguidores"), h("th", { class: "num" }, "Respuestas"), h("th", { class: "num" }, "Vistas c/u"), h("th", { class: "num" }, "Likes c/u"), h("th", { class: "num" }, "Likes total"), h("th", { class: "num" }, "Clics"), h("th", { class: "num" }, "Seguidores ganados"), h("th", { class: "num" }, "Resp. recibidas"), h("th", {}, "Mejor respuesta")));
+      for (const x of filas) tb.append(h("tr", {},
+        h("td", {}, h("a", { class: "link", href: "https://x.com/" + x.a, target: "_blank", rel: "noopener" }, "@" + x.a)),
+        h("td", { class: "num" }, fmtSeg(x.seg)), h("td", { class: "num" }, fmt(x.n)), h("td", { class: "num" }, fmt(x.vProm)), h("td", { class: "num" }, fmt1(x.lProm)), h("td", { class: "num" }, fmt(x.l)),
+        h("td", { class: "num" }, fmt(x.pc)), h("td", { class: "num" }, x.sg == null ? "–" : (+x.sg).toLocaleString("es-CO", { maximumFractionDigits: 1 })), h("td", { class: "num" }, fmt(x.r)),
+        h("td", {}, x.mejor ? h("a", { class: "link", href: `https://x.com/${D.cuenta}/status/${x.mejor.id}`, target: "_blank", rel: "noopener" }, fmt(x.mejor.l) + " likes · " + fmt(x.mejor.v) + " vistas") : "–")));
+      cont9.replaceChildren(tb);
+    };
+    const g9 = h("div", { class: "seg", role: "group" });
+    for (const k of Object.keys(ordenes)) { const b = h("button", { "aria-pressed": String(k === orden) }, k); b.onclick = () => { orden = k; [...g9.children].forEach((x) => x.setAttribute("aria-pressed", String(x === b))); pintar9(); }; g9.append(b); }
+    const g10 = h("div", { class: "seg", role: "group" });
+    for (const [lab, val] of [["Todas las cuentas", false], ["Solo 100 mil–1 M", true]]) { const b = h("button", { "aria-pressed": String(val === soloMedianas) }, lab); b.onclick = () => { soloMedianas = val; [...g10.children].forEach((x) => x.setAttribute("aria-pressed", String(x === b))); pintar9(); }; g10.append(b); }
+    c9.append(g9, g10, cont9); pintar9();
+  }
+  app.append(c9);
+
+  // Disciplina hoy vs ayer + Top
+  const filasD = [
+    ["Respuestas (15–25)", (n) => fmt(n.nR), (n) => n.nR >= 15 && n.nR <= 25],
+    ["Posts propios (2–3)", (n) => fmt(n.nP), (n) => n.nP >= 2],
+    ["A menos de 8 min (0)", (n) => fmt(n.rapidas), (n) => n.rapidas === 0],
+    ["Min tras el original (≤20)", (n) => fmt(n.minO), (n) => n.minO !== null && n.minO <= 20],
+    ["Debates calientes (≥70 %)", (n) => n.cal, (n) => parseInt(n.cal) >= 70],
+    ["Reacciones cortas (0)", (n) => fmt(n.cortas), (n) => n.cortas === 0],
+    ["Mitad de respuestas pasa de (≥100 vistas)", (n) => fmt(n.medR), (n) => n.medR >= 100],
+    ["Tasa de acierto (≥15 %)", (n) => n.tasa, (n) => parseInt(n.tasa) >= 15],
+  ];
+  const tb = h("table", {}, h("tr", {}, h("th", {}, "Meta"), h("th", { class: "num" }, "Hoy (en curso)"), h("th", { class: "num" }, "Ayer")));
+  for (const [lab, val, okf] of filasD) {
+    const celda = (n) => { const td = h("td", { class: "num" }); if (n.d) td.append(estado(okf(n), val(n))); else td.append("–"); return td; };
+    tb.append(h("tr", {}, h("td", {}, lab), celda(hoyN), celda(ayerN)));
+  }
+  const c6 = h("div", { class: "card" }, h("h2", {}, "Disciplina"), h("p", { class: "note" }, "✓ cumple la meta · ✗ no la cumple."), tb);
+  const ol = h("ol");
+  for (const t of D.top.slice(0, 10)) {
+    ol.append(h("li", {}, h("a", { href: `https://x.com/${D.cuenta}/status/${t.id}`, target: "_blank", rel: "noopener" },
+      h("div", { class: "tx" }, t.tx),
+      h("div", { class: "meta" }, h("b", {}, fmt(t.l)), " likes · ", h("b", {}, fmt(t.v)), " vistas · ", t.a ? "@" + t.a + " · " : "", t.tema + " · " + dCorta(t.d)))));
+  }
+  const c7 = h("div", { class: "card top" }, h("h2", {}, "Sus 10 mejores trinos"), h("p", { class: "note" }, "Por likes. Clic para abrirlo en X."), ol);
+  app.append(h("div", { class: "grid two", style: "margin-top:16px" }, c6, c7));
+  app.append(h("p", { class: "sub", style: "margin-top:16px" }, "Seguidores por 1.000 vistas usa la foto horaria de seguidores: X no dice qué trino trajo cada seguidor. ", h("a", { class: "link", href: API + "/panel", target: "_blank" }, "Ver todas las cifras en tabla")));
+}
+main();
+// Se recarga sola cada 15 min (si la pestaña está a la vista; si no, al volver a ella).
+let _cargada = Date.now();
+const _recargar = () => { if (!document.hidden && Date.now() - _cargada >= 15 * 60000) location.reload(); };
+setInterval(_recargar, 60000); document.addEventListener("visibilitychange", _recargar);
+</script>
+</body>
+</html>
