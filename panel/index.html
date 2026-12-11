@@ -544,6 +544,11 @@ function render(D) {
     periodos.forEach(([lab], i) => { const b = h("button", { "aria-pressed": String(i === sel) }, lab); b.onclick = () => { sel = i; [...bot.children].forEach((x) => x.setAttribute("aria-pressed", String(x === b))); pinta(); }; bot.append(b); });
     funC = h("div", { class: "card hor" }, h("div", { class: "lab" }, "El embudo: de verlo a seguirlo"), bot, cuerpo); pinta();
   }
+  // Si X no entrega la analítica, se dice claro en vez de esconder las tarjetas.
+  const sinAn = hoyN.d && (!hoyN.an || nul(hoyN.eng)), est = D.estadoAn || "";
+  if (!funC && sinAn) funC = h("div", { class: "card hor" }, h("div", { class: "lab" }, "El embudo: de verlo a seguirlo", pill("warn", "Sin analítica de X")),
+    h("p", { style: "margin:10px 0 4px;font-size:14px" }, /token|sin conexi/i.test(est) ? "X no está entregando las interacciones ni las visitas al perfil porque la conexión con su cuenta se venció. Los demás datos del panel siguen funcionando." : "X no entregó las interacciones ni las visitas al perfil en esta lectura. Los demás datos del panel siguen funcionando."),
+    h("p", { class: "note", style: "margin:0" }, "Para reconectar: abra ", h("a", { href: API + "/oauth/login", target: "_blank", rel: "noopener", style: "color:var(--s1)" }, "este enlace de conexión"), " y autorice con su cuenta de X. Si hoy se agotó el cupo de guardado de Cloudflare, hágalo después de las 7 p. m. El embudo vuelve solo."));
   app.append(seccion("hoy", "Hoy", `${dSem(D.hoy)} ${dCorta(D.hoy)} · el día va de 12 a. m. a 12 a. m., hora de Bogotá`, h("div", { class: "grid hoy" }, ahora, hero, tiles, semC, cont, funC, horC)));
 
   // ===== META =====
