@@ -55,6 +55,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 #tip strong{font-variant-numeric:tabular-nums}
 .err{background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:16px;color:var(--crit)}
 a.link{color:var(--s1)}
+  .concl { margin: 12px 0 8px; font-size: 15px; color: var(--ink); }
 </style>
 </head>
 <body>
@@ -186,8 +187,8 @@ function barrasH(cont, filas, key, fmtV, etiqueta) {
   const max = Math.max(...filas.map((f) => f[key] || 0), 0.0001);
   filas.forEach((f, i) => {
     const y = m.t + i * rowH + 6, bh = 18, w = (W - m.l - m.r) * (f[key] || 0) / max;
-    el("text", { x: m.l - 8, y: y + 13, "text-anchor": "end", style: "fill:var(--ink)" }, svg).textContent = f.k;
-    if (w > 0) { const r = Math.min(4, w); el("path", { d: `M${m.l},${y} H${m.l + w - r} Q${m.l + w},${y} ${m.l + w},${y + r} V${y + bh - r} Q${m.l + w},${y + bh} ${m.l + w - r},${y + bh} H${m.l} Z`, fill: css("--s1") }, svg); }
+    el("text", { x: m.l - 8, y: y + 13, "text-anchor": "end", style: "fill:var(--ink)" }, svg).textContent = f.k + " (" + f.n + ")";
+    if (w > 0) { const r = Math.min(4, w); el("path", { d: `M${m.l},${y} H${m.l + w - r} Q${m.l + w},${y} ${m.l + w},${y + r} V${y + bh - r} Q${m.l + w},${y + bh} ${m.l + w - r},${y + bh} H${m.l} Z`, fill: css("--s1"), opacity: f.n < 5 ? 0.4 : 1 }, svg); }
     el("text", { x: m.l + w + 6, y: y + 13, style: "fill:var(--ink)" }, svg).textContent = f[key] === null ? "–" : fmtV(f[key]);
     const hit = el("rect", { x: 0, y: m.t + i * rowH, width: W, height: rowH, fill: "transparent" }, svg);
     hit.addEventListener("pointermove", (ev) => showTip(ev, f.k, [[null, "Publicaciones", fmt(f.n)], [null, "Vistas c/u", fmt(f.v)], [null, "Likes c/u", fmt1(f.l)], [null, "Seg./1.000 vistas", f.s1k === null ? "–" : f.s1k.toLocaleString("es-CO")]]));
@@ -254,13 +255,24 @@ async function main() {
 
   // Qué rinde más
   const cortes = { "Tema": "Por tema", "Tamaño de la cuenta": "Por tamaño de la cuenta a la que respondió", "Rapidez": "Por rapidez (minutos tras el trino original)", "Hora": "Por hora del día", "Tipo": "Por tipo" };
-  const medidas = { "Likes por publicación": ["l", fmt1], "Vistas por publicación": ["v", fmt], "Seguidores por 1.000 vistas": ["s1k", (v) => (+v).toLocaleString("es-CO", { maximumFractionDigits: 2 })] };
+  const medidas = { "Likes por publicación": ["l", fmt1], "Vistas por publicación": ["v", fmt] };
   let corte = "Tema", medida = "Likes por publicación";
-  const cont = h("div");
-  const pintar = () => { const filas = (D.grupos[cortes[corte]] || []).slice(); if (corte === "Tema" || corte === "Tipo") filas.sort((a, b) => (b[medidas[medida][0]] || 0) - (a[medidas[medida][0]] || 0)); barrasH(cont, filas, medidas[medida][0], medidas[medida][1]); };
+  const cont = h("div"), concl = h("p", { class: "concl" });
+  const frase = { "Tema": "responder sobre", "Tamaño de la cuenta": "responder a cuentas de", "Rapidez": "responder", "Hora": "publicar de", "Tipo": "publicar" };
+  const sufijo = { "Rapidez": " después del trino original" };
+  const pintar = () => {
+    const [key, fmtV] = medidas[medida], filas = (D.grupos[cortes[corte]] || []).slice();
+    if (corte === "Tema" || corte === "Tipo") filas.sort((a, b) => (b[key] || 0) - (a[key] || 0));
+    const validas = filas.filter((f) => f.n >= 5 && f.k !== "Otro").sort((a, b) => (b[key] || 0) - (a[key] || 0));
+    if (validas.length >= 2) {
+      const best = validas[0], peor = validas[validas.length - 1], u = key === "l" ? "likes" : "vistas";
+      concl.replaceChildren(h("strong", {}, "Le rinde más " + frase[corte] + " " + best.k + (sufijo[corte] || "") + ": "), fmtV(best[key]) + " " + u + " por publicación, contra " + fmtV(peor[key]) + " en " + peor.k + ".");
+    } else concl.textContent = "Todavía no hay datos suficientes para sacar una conclusión.";
+    barrasH(cont, filas, key, fmtV);
+  };
   const grupoBotones = (obj, get, set) => { const g = h("div", { class: "seg", role: "group" }); for (const k of Object.keys(obj)) { const b = h("button", { "aria-pressed": String(k === get()) }, k); b.onclick = () => { set(k); [...g.children].forEach((x) => x.setAttribute("aria-pressed", String(x === b))); pintar(); }; g.append(b); } return g; };
-  const c5 = h("div", { class: "card", style: "margin-top:16px" }, h("h2", {}, "Qué rinde más"), h("p", { class: "note" }, "Promedio por publicación desde el 8 de diciembre. Pase el cursor por una barra para ver el detalle."),
-    grupoBotones(cortes, () => corte, (k) => (corte = k)), grupoBotones(medidas, () => medida, (k) => (medida = k)), cont);
+  const c5 = h("div", { class: "card", style: "margin-top:16px" }, h("h2", {}, "Qué rinde más"), h("p", { class: "note" }, "Promedio por publicación desde el 8 de diciembre. Entre paréntesis, cuántas publicaciones hay en cada grupo; las barras claras tienen menos de 5 y todavía no son confiables."),
+    grupoBotones(cortes, () => corte, (k) => (corte = k)), grupoBotones(medidas, () => medida, (k) => (medida = k)), concl, cont);
   app.append(c5); pintar();
 
   // Disciplina hoy vs ayer + Top
