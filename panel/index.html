@@ -276,7 +276,7 @@ async function main() {
     return { d, verbo, filas, best: ok[0], worst: ok[ok.length - 1], pv, pl };
   });
   const c5 = h("div", { class: "card", style: "margin-top:16px" }, h("h2", {}, "Qué hacer para crecer"),
-    h("p", { class: "note" }, "Compara cada grupo con su promedio desde el 8 de diciembre. ×1,0 = su promedio; ×2,0 = rinde el doble (mezcla vistas y likes). Solo cuenta grupos con 5 publicaciones o más."));
+    h("p", { class: "note" }, "Compara cada grupo con su promedio desde que hay datos (1 de diciembre). ×1,0 = su promedio; ×2,0 = rinde el doble (mezcla vistas y likes). Solo cuenta grupos con 5 publicaciones o más."));
   const formula = analisis.filter((a) => a.best).map((a) => a.verbo.toLowerCase() + " " + nombre(a.d, a.best.k));
   if (formula.length) c5.append(h("div", { class: "formula" }, h("div", { class: "label" }, "Su fórmula ganadora hoy"), h("div", { class: "ftext" }, formula.join(" · ").replace(/^./, (c) => c.toUpperCase()))));
   const tbd = h("table", { class: "dec" }, h("tr", {}, h("th", {}, ""), h("th", {}, "✅ Haga más"), h("th", {}, "⛔ Evite"), h("th", {}, "Confianza")));
