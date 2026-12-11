@@ -221,6 +221,7 @@ async function main() {
   const segAhora = horas.length ? D.seguidoresAhora[horas[horas.length - 1]] : (dias.filter((d) => d.seg).pop() || {}).seg;
   const segAyer = (dias.filter((d) => d.d < D.hoy && d.seg).pop() || {}).seg;
   const ganHoy = hoyN.gan ?? (segAhora && segAyer ? segAhora - segAyer : null);
+  if (segAhora) { const t = dias.find((d) => d.d === D.hoy); if (t) t.seg = segAhora; else dias.push({ d: D.hoy, seg: segAhora }); }
 
   // Semáforo simple
   const malas = [hoyN.nR > 25 && "más de 25 respuestas", hoyN.rapidas > 0 && `${hoyN.rapidas} respuestas a menos de 8 min`].filter(Boolean);
