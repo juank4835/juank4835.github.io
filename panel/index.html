@@ -86,6 +86,9 @@ section.cerrada>.body{display:none}section.cerrada .sh p{display:none}
 .hero .duo{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap;margin:10px 0 8px}
 .hero .duo .big{margin:0}
 .hero .duo .cap{font-size:12.5px;color:var(--ink2);margin-top:4px}
+.hero .crec{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--grid)}
+.hero .crec .v{font-size:20px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.hero .crec .k{font-size:12px;color:var(--ink2)}.hero .crec a{text-decoration:none;display:block}
 .hero .tot{font-size:40px;line-height:1;font-weight:650;letter-spacing:-.03em;padding-bottom:4px}
 .grow .gs{margin-left:auto;font-size:12px;color:var(--ink2);white-space:nowrap;padding-left:6px}.grow .gs b{color:var(--ink);font-variant-numeric:tabular-nums}
 .hero .ctx b{color:var(--ink);font-weight:600}
@@ -550,6 +553,10 @@ function render(D) {
   const cre = h("div", { class: "grid tres" },
     tCre("Crecimiento diario", pc(pHoy), pHoy === null ? null : true, `Hoy ${sgn(ganHoy)} sobre ${fmt(baseHoy)} · promedio de la semana ${pc(pProm)} al día`),
     tCre("Crecimiento mensual", pm.v, pm.v === "–" ? null : pm.real, pm.cmp), tCre("Crecimiento anual", pa.v, pa.v === "–" ? null : pa.real, pa.cmp));
+  hero.insertBefore(h("div", { class: "crec", title: "Crecimiento porcentual de seguidores" },
+    h("a", { href: "#meta" }, h("div", { class: "v" }, pc(pHoy)), h("div", { class: "k" }, "crecimiento hoy")),
+    h("a", { href: "#meta" }, h("div", { class: "v" }, pm.v), h("div", { class: "k" }, pm.real ? "último mes" : "al mes · proyección")),
+    h("a", { href: "#meta" }, h("div", { class: "v" }, pa.v), h("div", { class: "k" }, pa.real ? "último año" : "al año · proyección"))), hero.lastChild);
   const notaCre = desde && desde.seg && segAhora ? h("p", { class: "note", style: "margin:0 2px 12px" }, `Desde el ${dCorta(desde.d)} ha crecido ${pc(100 * (segAhora - desde.seg) / desde.seg)} (de ${fmt(desde.seg)} a ${fmt(segAhora)}). El mensual y el anual pasan de "Proyección" a "Real" cuando haya 30 días y un año de historia. Referencia aproximada: suele citarse que una cuenta constante crece entre 0,5 % y 2 % al mes (dato de CreatorsJet, sin método publicado); las cuentas pequeñas crecen mucho más rápido en porcentaje.`) : null;
   app.append(seccion("meta", "La meta y el crecimiento", null, cre, notaCre, h("div", { class: "grid meta" }, cM, cL)));
 
