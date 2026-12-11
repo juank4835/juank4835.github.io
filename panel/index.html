@@ -83,6 +83,11 @@ section.cerrada>.body{display:none}section.cerrada .sh p{display:none}
 .hero{grid-column:span 5;display:flex;flex-direction:column}
 .hero .big{font-size:72px;line-height:1;font-weight:700;letter-spacing:-.04em;margin:10px 0 6px}
 .hero .ctx{color:var(--ink2);font-size:13px}
+.hero .duo{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap;margin:10px 0 8px}
+.hero .duo .big{margin:0}
+.hero .duo .cap{font-size:12.5px;color:var(--ink2);margin-top:4px}
+.hero .tot{font-size:40px;line-height:1;font-weight:650;letter-spacing:-.03em;padding-bottom:4px}
+.grow .gs{margin-left:auto;font-size:12px;color:var(--ink2);white-space:nowrap;padding-left:6px}.grow .gs b{color:var(--ink);font-variant-numeric:tabular-nums}
 .hero .ctx b{color:var(--ink);font-weight:600}
 .tiles{grid-column:span 7;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tile .val{font-size:34px;font-weight:650;letter-spacing:-.03em;margin:8px 0 2px;line-height:1.05}
@@ -140,7 +145,7 @@ svg text{fill:var(--ink2);font-size:11px;font-variant-numeric:tabular-nums}
 .formula .t{font-size:19px;font-weight:600;line-height:1.35;margin-top:6px;letter-spacing:-.01em}
 .dim .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 .grow{display:grid;grid-template-columns:1fr 44px;align-items:center;gap:3px 8px;padding:6px 0;font-size:13px}
-.grow .gk{grid-column:1/-1;display:flex;align-items:center;gap:5px;min-width:0}
+.grow .gk{grid-column:1/-1;display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}
 .grow .gk small{color:var(--ink3)}
 .grow .gt{position:relative;height:12px}
 .grow .gt>i{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;background:var(--axis)}
@@ -439,8 +444,8 @@ function render(D) {
   const metaGan = 10, okGan = ganHoy !== null && ganHoy >= metaGan;
   const hero = h("div", { class: "card hero" },
     h("div", { class: "lab" }, "Seguidores netos hoy", ganHoy === null ? pill("neu", "Sin dato") : okGan ? pill("good", "Meta de 10 cumplida") : pill("neu", `Faltan ${metaGan - ganHoy} para la meta de 10`)),
-    h("div", { class: "big num" }, sgn(ganHoy)),
-    h("div", { class: "ctx" }, h("b", { class: "num" }, fmt(segAhora)), " seguidores en total · ayer ", h("b", { class: "num" }, sgn(ayerN.gan))),
+    h("div", { class: "duo" }, h("div", {}, h("div", { class: "big num" }, sgn(ganHoy)), h("div", { class: "cap" }, "ganados hoy")), h("div", {}, h("div", { class: "tot num" }, fmt(segAhora)), h("div", { class: "cap" }, "seguidores en total"))),
+    h("div", { class: "ctx" }, "Ayer ganó ", h("b", { class: "num" }, sgn(ayerN.gan)), " · le faltan ", h("b", { class: "num" }, fmt(META.metaSeg - (segAhora || 0))), " para 1.000"),
     h("div", { style: "margin-top:auto;padding-top:14px" }));
   horasHoy(hero.lastChild, D.seguidoresAhora || {}, segAhora !== undefined && ganHoy !== null ? segAhora - ganHoy : null);
 
@@ -571,7 +576,7 @@ function render(D) {
     const c = h("div", { class: "card dim" }, h("div", { class: "hd" }, h("h3", {}, a.d), h("span", { class: "pill neu", title: "Según cuántas publicaciones hay en los grupos comparados" }, "Confianza " + (nMin >= 20 ? "alta" : nMin >= 10 ? "media" : "baja"))));
     for (const f of filas) {
       const row = h("div", { class: "grow", tabindex: 0 },
-        h("div", { class: "gk" }, nombre(a.d, f.k), " ", h("small", {}, "(" + f.n + ")"), a.best === f ? h("span", { class: "tag mas" }, "Haga más") : a.worst === f ? h("span", { class: "tag men" }, "Evite") : null),
+        h("div", { class: "gk" }, nombre(a.d, f.k), " ", h("small", {}, "(" + f.n + ")"), a.best === f ? h("span", { class: "tag mas" }, "Haga más") : a.worst === f ? h("span", { class: "tag men" }, "Evite") : null, nul(f.sgA) ? null : h("span", { class: "gs" }, h("b", {}, fmtD(f.sgA, f.sgA % 1 ? 1 : 0)), " seg.")),
         h("div", { class: "gt" }, h("i", { class: (f.idx >= 1 ? "up" : "") + (f.n < 5 ? " few" : ""), style: `width:${(100 * f.idx / max).toFixed(1)}%` }), h("u", { style: `left:${(100 / max).toFixed(1)}%` })),
         h("div", { class: "gv" }, xf(f.idx)));
       const tf = (ev) => showTip(ev, nombre(a.d, f.k), [[null, "Publicaciones", fmt(f.n)], [null, "Vistas c/u", fmt(f.v) + " (" + xf(f.iv) + ")"], [null, "Likes c/u", fmtD(f.l) + " (" + xf(f.il) + ")"], [null, "Seguidores ganados", nul(f.sgA) ? "–" : fmtD(f.sgA)]]);
@@ -582,7 +587,7 @@ function render(D) {
   }
   app.append(seccion("funciona", "Qué hacer para crecer", "×1,0 es su promedio; ×2,0 rinde el doble (mezcla vistas y likes).",
     fr.length ? h("div", { class: "formula", style: "margin-bottom:12px" }, h("div", { class: "k" }, "Su fórmula ganadora"), h("div", { class: "t" }, fr.join(" · ").replace(/^./, (c) => c.toUpperCase()))) : null, gq,
-    h("p", { class: "note", style: "margin:10px 2px 0" }, "Azul: por encima de su promedio (la raya punteada). Gris: por debajo. Barras claras: menos de 5 publicaciones, todavía no es confiable. Entre paréntesis, cuántas publicaciones hay. Datos desde el 1 de diciembre.")));
+    h("p", { class: "note", style: "margin:10px 2px 0" }, "Azul: por encima de su promedio (la raya punteada). Gris: por debajo. Barras claras: menos de 5 publicaciones, todavía no es confiable. Entre paréntesis, cuántas publicaciones hay; a la derecha, los seguidores que le trajo cada grupo (seg.). Datos desde el 1 de diciembre.")));
 
   // ===== TRINOS =====
   const lista = (items, valor, etiqueta, maxV) => { const ol = h("ol", { class: "tw" });
