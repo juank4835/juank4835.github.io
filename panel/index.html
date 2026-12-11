@@ -60,6 +60,12 @@ section.cerrada>.body{display:none}section.cerrada .sh p{display:none}
 .ahora li i{font-style:normal;flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--plane) 18%,transparent)}
 .ahora li.ok{opacity:.72}
 .hor{grid-column:1/-1}
+.fun{display:grid;gap:10px;margin-top:14px}
+.fun .f{display:grid;grid-template-columns:minmax(120px,190px) 1fr minmax(64px,auto);gap:12px;align-items:center}
+.fun .fk{font-size:13px}.fun .fk small{display:block;color:var(--ink2);font-size:11.5px}
+.fun .fb{height:26px;border-radius:6px;background:var(--grid);overflow:hidden}.fun .fb i{display:block;height:100%;background:var(--s1);border-radius:6px;min-width:3px}
+.fun .fv{text-align:right;font-size:22px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.fun .f{grid-template-columns:1fr auto;gap:4px 10px}.fun .fb{grid-column:1/-1;order:3;height:14px}.fun .fv{font-size:19px}}
 .hc{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:10px;height:128px;margin-top:16px;border-bottom:1px solid var(--axis)}
 .hc .c{position:relative;min-width:0}
 .hc .c i{position:absolute;left:0;right:0;bottom:0;border-radius:6px 6px 0 0;background:var(--axis)}
@@ -519,7 +525,15 @@ function render(D) {
     horC = h("div", { class: "card hor" }, h("div", { class: "lab" }, "Sus mejores horarios (por alcance)", !mejorQ ? null : mejorQ === frAhora ? pill("good", "Ahora es buena hora") : pill("neu", `Lo mejor que queda hoy: ${mejorQ.k}`)), hc, hl,
       h("div", { class: "note", style: "margin:8px 0 0" }, "Mide el alcance: vistas por publicación en cada franja contra su promedio (×1,0). Azul: más vistas que su promedio. Gris: menos. Lo que ya pasó hoy va apagado. Datos desde el 1 de diciembre; todavía son pocos días."));
   }
-  app.append(seccion("hoy", "Hoy", `${dSem(D.hoy)} ${dCorta(D.hoy)} · el día va de 12 a. m. a 12 a. m., hora de Bogotá`, h("div", { class: "grid hoy" }, ahora, hero, tiles, semC, cont, horC)));
+  let funC = null;
+  if (!nul(hoyN.eng) && diaHoy.v) {
+    const pcT = (D.hoyPubs || []).reduce((a, x) => a + (x.pc || 0), 0), pasos2 = [["Vistas", "personas que vieron algo suyo hoy", diaHoy.v, null], ["Interacciones", "likes, respuestas, clics y demás", hoyN.eng, diaHoy.v], ["Visitas al perfil", "entraron a ver quién es usted", pcT, hoyN.eng], ["Seguidores ganados", "lo siguieron hoy", ganHoy, pcT]];
+    funC = h("div", { class: "card hor" }, h("div", { class: "lab" }, "El embudo de hoy: de verlo a seguirlo", ganHoy !== null && diaHoy.v ? pill("neu", `${fmtD(1000 * ganHoy / diaHoy.v, 1)} seguidores por cada 1.000 vistas`) : null),
+      h("div", { class: "fun" }, ...pasos2.map(([k, sub, v, prev]) => { const r = prev ? Math.min(100, 100 * (v || 0) / prev) : 100;
+        return h("div", { class: "f" }, h("div", { class: "fk" }, k, h("small", {}, prev ? `${fmtD(r, r < 10 ? 1 : 0)} de cada 100 del paso anterior` : sub)), h("div", { class: "fb", title: sub }, h("i", { style: `width:${r.toFixed(1)}%` })), h("div", { class: "fv" }, fmt(v))); })),
+      h("div", { class: "note", style: "margin:10px 0 0" }, "Cada barra muestra cuántos pasan al siguiente paso. La más corta le dice dónde se le está quedando la gente. El último paso es aproximado: algunos seguidores de hoy llegan por trinos de días anteriores."));
+  }
+  app.append(seccion("hoy", "Hoy", `${dSem(D.hoy)} ${dCorta(D.hoy)} · el día va de 12 a. m. a 12 a. m., hora de Bogotá`, h("div", { class: "grid hoy" }, ahora, hero, tiles, semC, cont, funC, horC)));
 
   // ===== META =====
   const diasRest = Math.max(1, Math.round((Date.parse(META.metaFecha) - Date.now()) / 864e5)), falta = META.metaSeg - (segAhora || 0), ritmo = falta / diasRest;
@@ -582,7 +596,13 @@ function render(D) {
   columnas(c3, N.filter((n) => !nul(n.s1k)).map((n) => ({ d: n.d, s: +n.s1k })), [{ key: "s", label: "Seg./1.000 vistas", color: "var(--s1)" }], { ref: { v: 1, label: "Meta" }, fmtV: (v) => fmtD(v, 2), hoy: D.hoy });
   const c4 = h("div", { class: "card" }, h("h3", {}, "Aciertos por día"), h("p", { class: "note" }, "Respuestas que pasaron de 1.000 vistas."));
   columnas(c4, N.map((n) => ({ d: n.d, a: n.aciertos })), [{ key: "a", label: "Aciertos", color: "var(--s1)" }], { ref: { v: 3, label: "Meta" }, enteros: true, hoy: D.hoy });
-  app.append(seccion("tendencia", "Tendencia", "La columna más clara es hoy, que sigue en curso.", h("div", { class: "grid two" }, c0, c2, c3, c4)));
+  const pctV = (v) => fmtD(v, v < 10 ? 2 : 1) + " %";
+  const cP = h("div", { class: "card" }, h("h3", {}, "Clic al perfil por día"), h("p", { class: "note" }, "De cada 100 personas que ven sus respuestas, cuántas entran a su perfil."));
+  columnas(cP, N.filter((n) => n.an).map((n) => ({ d: n.d, p: +(n.cpRv * 100).toFixed(2) })), [{ key: "p", label: "Clic al perfil", color: "var(--s1)" }], { ref: { v: 1, label: "Meta" }, fmtV: pctV, hoy: D.hoy });
+  const NE = N.filter((n) => !nul(n.engRv)); let cE = null;
+  if (NE.length) { cE = h("div", { class: "card" }, h("h3", {}, "Interacción por día"), h("p", { class: "note" }, "De cada 100 personas que ven sus respuestas, cuántas hacen algo: like, respuesta, clic. " + (NE.length < 3 ? "Se va llenando día a día." : "")));
+    columnas(cE, NE.map((n) => ({ d: n.d, e: +(n.engRv * 100).toFixed(2) })), [{ key: "e", label: "Interacción", color: "var(--s1)" }], { fmtV: pctV, hoy: D.hoy }); }
+  app.append(seccion("tendencia", "Tendencia", "La columna más clara es hoy, que sigue en curso.", h("div", { class: "grid two" }, c0, c2, c3, c4, cP, cE)));
 
   // ===== PLAN 7 DÍAS =====
   const plan = h("div", { class: "plan" });
@@ -635,15 +655,17 @@ function render(D) {
   const lista = (items, valor, etiqueta, maxV) => { const ol = h("ol", { class: "tw" });
     items.forEach((t, i) => ol.append(h("li", {}, h("a", { href: `https://x.com/${D.cuenta}/status/${t.id}`, target: "_blank", rel: "noopener" },
       h("span", { class: "rk" }, String(i + 1)),
-      h("div", { style: "min-width:0" }, h("div", { class: "tx" }, t.tx || "(trino)"), h("div", { class: "mt" }, [t.a ? "@" + t.a : t.tipo === "post" ? "Post propio" : null, t.tema, t.d ? dCorta(t.d) : null, fmt(t.v) + " vistas", valor === "sg" ? fmt(t.l) + " likes" : null, nul(t.eng) ? null : fmt(t.eng) + " interacciones", nul(t.pc) ? null : fmt(t.pc) + " visitas al perfil", nul(t.de) ? null : fmt(t.de) + " aperturas"].filter(Boolean).join(" · ")), h("div", { class: "pb" }, h("i", { style: `width:${(100 * t[valor] / maxV).toFixed(1)}%` }))),
-      h("div", { class: "bg" }, h("b", {}, valor === "sg" ? fmtD(t.sg, t.sg % 1 ? 1 : 0) : fmt(t.l)), h("span", {}, etiqueta)))))); return ol; };
+      h("div", { style: "min-width:0" }, h("div", { class: "tx" }, t.tx || "(trino)"), h("div", { class: "mt" }, [t.a ? "@" + t.a : t.tipo === "post" ? "Post propio" : null, t.tema, t.d ? dCorta(t.d) : null, fmt(t.v) + " vistas", valor === "sg" ? fmt(t.l) + " likes" : null, valor === "eng" ? fmt(t.l) + " likes" : nul(t.eng) ? null : fmt(t.eng) + " interacciones", nul(t.pc) ? null : fmt(t.pc) + " visitas al perfil", nul(t.de) ? null : fmt(t.de) + " aperturas"].filter(Boolean).join(" · ")), h("div", { class: "pb" }, h("i", { style: `width:${(100 * t[valor] / maxV).toFixed(1)}%` }))),
+      h("div", { class: "bg" }, h("b", {}, valor === "sg" ? fmtD(t.sg, t.sg % 1 ? 1 : 0) : fmt(t[valor])), h("span", {}, etiqueta)))))); return ol; };
   const A = D.atrib || {};
   const c8 = h("div", { class: "card" }, h("h3", {}, "Los que le trajeron seguidores"));
   if (!A.conectado) c8.append(h("p", { class: "note" }, "Todavía no está activo. Falta volver a entrar a ", h("a", { href: API + "/oauth/login", target: "_blank", style: "color:var(--s1)" }, "/oauth/login"), " para darle a X los permisos de likes y seguidores."));
   else { c8.append(h("p", { class: "note" }, `${fmt(A.nuevos || 0)} seguidores nuevos, ${fmt(A.atribuidos || 0)} con trino identificado (${A.nuevos ? Math.round(100 * A.atribuidos / A.nuevos) : 0} %). Si un seguidor le dio like a dos trinos antes de seguirlo, cada uno se lleva 0,5.`));
     if (A.lista && A.lista.length) c8.append(lista(A.lista.slice(0, 8), "sg", "seguidores", Math.max(...A.lista.map((t) => t.sg)))); else c8.append(h("p", { class: "note" }, "Aún no hay seguidores atribuidos.")); }
   const top = (D.top || []).slice(0, 8), c7 = h("div", { class: "card" }, h("h3", {}, "Los de más likes"), h("p", { class: "note" }, "Toque cualquiera para abrirlo en X."), lista(top, "l", "likes", Math.max(1, ...top.map((t) => t.l))));
-  app.append(seccion("trinos", "Sus mejores trinos", null, h("div", { class: "grid two" }, c8, c7)));
+  const hoyE = (D.hoyPubs || []).filter((t) => !nul(t.eng)).sort((a, b) => b.eng - a.eng).slice(0, 6);
+  const cH = hoyE.length ? h("div", { class: "card", style: "margin-bottom:12px" }, h("h3", {}, "Los de hoy que más movieron a la gente"), h("p", { class: "note" }, "Ordenados por interacciones: likes, respuestas, clics y visitas al perfil que provocó cada uno."), lista(hoyE, "eng", "interacciones", Math.max(1, ...hoyE.map((t) => t.eng)))) : null;
+  app.append(seccion("trinos", "Sus mejores trinos", null, cH, h("div", { class: "grid two" }, c8, c7)));
 
   // ===== CUENTAS =====
   const c9 = h("div", { class: "card" });
