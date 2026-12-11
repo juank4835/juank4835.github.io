@@ -154,7 +154,7 @@ function lineaSeguidores(cont, dias) {
   const t0 = Date.parse(pts[0].d), t1 = Math.max(Date.parse(pts[pts.length - 1].d), t0 + 86400000);
   const ruta = (t) => META.seg + (META.metaSeg - META.seg) * (t - Date.parse(META.fecha)) / (Date.parse(META.metaFecha) - Date.parse(META.fecha));
   const vals = pts.map((p) => p.seg).concat([ruta(t0), ruta(t1)]);
-  const lo = Math.floor(Math.min(...vals) / 10) * 10 - 10, hi = lo + 4 * Math.ceil((Math.max(...vals) + 10 - lo) / 40 / 5) * 5;
+  const lo = Math.floor(Math.min(...vals) / 10) * 10 - 10, hi = lo + 4 * Math.ceil((Math.max(...vals) + 5 - lo) / 20) * 5;
   const x = (t) => m.l + (W - m.l - m.r) * (t - t0) / (t1 - t0), y = (v) => H - m.b - (H - m.t - m.b) * (v - lo) / (hi - lo);
   for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, yy = y(v); el("line", { x1: m.l, x2: W - m.r, y1: yy, y2: yy, stroke: i === 0 ? css("--axis") : css("--grid") }, svg); el("text", { x: m.l - 6, y: yy + 4, "text-anchor": "end" }, svg).textContent = fmt(v); }
   el("line", { x1: x(t0), x2: x(t1), y1: y(ruta(t0)), y2: y(ruta(t1)), stroke: css("--ink2"), "stroke-width": 1.5, "stroke-dasharray": "6 4" }, svg);
