@@ -312,6 +312,24 @@ async function main() {
   c5.append(det);
   app.append(c5);
 
+  // Seguidores atribuidos por trino (likes antes de seguir)
+  const A = D.atrib || {};
+  const c8 = h("div", { class: "card top", style: "margin-top:16px" }, h("h2", {}, "Qué trinos le trajeron seguidores"),
+    h("p", { class: "note" }, "Si un seguidor nuevo le había dado like a un trino antes de seguirlo, ese trino se lleva 1 seguidor; si fue a dos, medio cada uno. Es una aproximación: quien lo sigue sin dar like queda sin atribuir. Los likes de cada día se leen al día siguiente a las 12 m."));
+  if (!A.conectado) c8.append(h("p", {}, "Todavía no está activo. Falta volver a entrar a ", h("a", { class: "link", href: API + "/oauth/login", target: "_blank" }, "/oauth/login"), " para darle a X los permisos de likes y seguidores."));
+  else {
+    const pct = A.nuevos ? Math.round(A.atribuidos / A.nuevos * 100) : 0;
+    c8.append(h("div", { class: "formula" }, h("div", { class: "label" }, "Seguidores nuevos desde que se activó"), h("div", { class: "ftext" }, fmt(A.nuevos || 0) + " nuevos · " + fmt(A.atribuidos || 0) + " atribuidos a un trino (" + pct + " %)")));
+    if (A.lista && A.lista.length) {
+      const ol2 = h("ol");
+      for (const t of A.lista.slice(0, 10)) ol2.append(h("li", {}, h("a", { href: `https://x.com/${D.cuenta}/status/${t.id}`, target: "_blank", rel: "noopener" },
+        h("div", { class: "tx" }, t.tx || "(trino)"),
+        h("div", { class: "meta" }, h("b", {}, (+t.sg).toLocaleString("es-CO", { maximumFractionDigits: 1 })), " seguidores · ", fmt(t.l || 0), " likes · ", fmt(t.v || 0), " vistas · ", t.a ? "@" + t.a + " · " : "", (t.tema || "") + (t.d ? " · " + dCorta(t.d) : "")))));
+      c8.append(ol2);
+    } else c8.append(h("p", { class: "note" }, "Aún no hay seguidores atribuidos. Aparecen después de que se lean los likes del día (12 m.)."));
+  }
+  app.append(c8);
+
   // Disciplina hoy vs ayer + Top
   const filasD = [
     ["Respuestas (15–25)", (n) => fmt(n.nR), (n) => n.nR >= 15 && n.nR <= 25],
