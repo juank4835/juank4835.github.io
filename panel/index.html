@@ -487,7 +487,7 @@ function render(D) {
   const gH = (((D.grupos || {})["Por hora del día"]) || []).filter((f) => f.n > 0), nH = gH.reduce((a, f) => a + f.n, 0) || 1;
   const pvH = gH.reduce((a, f) => a + f.v * f.n, 0) / nH || 1, plH = gH.reduce((a, f) => a + f.l * f.n, 0) / nH || 1;
   const orden = ["12–6 a. m.", "6–9 a. m.", "9–12 m.", "12–3 p. m.", "3–6 p. m.", "6–9 p. m.", "9–12 p. m."];
-  const franjas = orden.map((k, i) => { const f = gH.find((x) => x.k === k); return { k, ini: FR[i][0], fin: FR[i][1], n: f ? f.n : 0, idx: f ? (f.v / pvH + f.l / plH) / 2 : null }; });
+  const franjas = orden.map((k, i) => { const f = gH.find((x) => x.k === k); return { k, ini: FR[i][0], fin: FR[i][1], n: f ? f.n : 0, v: f ? f.v : null, l: f ? f.l : null, sgA: f ? f.sgA : null, idx: f ? f.v / pvH : null }; });
   const pb = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Bogota", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()), hAhora = +pb.find((x) => x.type === "hour").value + +pb.find((x) => x.type === "minute").value / 60;
   const frAhora = franjas.find((f) => hAhora >= f.ini && hAhora < f.fin), conf = (f) => f.idx !== null && f.n >= 5;
   const quedan = franjas.filter((f) => f.fin > hAhora && conf(f)), mejorQ = quedan.slice().sort((a, b) => b.idx - a.idx)[0];
@@ -508,11 +508,11 @@ function render(D) {
     const mx = Math.max(1.2, ...franjas.map((f) => f.idx || 0)) * 1.22;
     const hc = h("div", { class: "hc", role: "img", "aria-label": "Rendimiento por franja horaria" }, ...franjas.map((f) => { const pc = f.idx === null ? 0 : 100 * f.idx / mx;
       const c = h("div", { class: "c" + (conf(f) && f.idx >= 1 ? " b" : "") + (f.n < 5 ? " few" : "") + (f.fin <= hAhora ? " p" : ""), tabindex: 0 }, h("b", { style: `bottom:calc(${pc.toFixed(1)}% + 4px)` }, f.idx === null ? "–" : xf0(f.idx)), h("i", { style: `height:${pc.toFixed(1)}%` }));
-      const tf = (ev) => showTip(ev, f.k, [[null, "Rinde", f.idx === null ? "–" : xf0(f.idx) + " su promedio"], [null, "Publicaciones", fmt(f.n) + (f.n < 5 ? " (pocas)" : "")]]); c.addEventListener("pointermove", tf); c.addEventListener("pointerleave", hideTip); return c; }),
+      const tf = (ev) => showTip(ev, f.k, [[null, "Vistas por publicación", f.idx === null ? "–" : fmt(f.v) + " (" + xf0(f.idx) + ")"], [null, "Likes por publicación", fmtD(f.l)], [null, "Seguidores ganados", nul(f.sgA) ? "–" : fmtD(f.sgA)], [null, "Publicaciones", fmt(f.n) + (f.n < 5 ? " (pocas)" : "")]]); c.addEventListener("pointermove", tf); c.addEventListener("pointerleave", hideTip); return c; }),
       h("u", { style: `bottom:${(100 / mx).toFixed(1)}%` }, h("span", {}, "su promedio")));
     const hl = h("div", { class: "hl" }, ...franjas.map((f) => { const [a, ...r] = f.k.split(" "); return h("div", { class: f === frAhora ? "now" : "" }, h("span", {}, a), " ", h("span", {}, r.join(" ")), h("em", {}, f === frAhora ? "ahora" : "")); }));
-    horC = h("div", { class: "card hor" }, h("div", { class: "lab" }, "Sus mejores horarios", !mejorQ ? null : mejorQ === frAhora ? pill("good", "Ahora es buena hora") : pill("neu", `Lo mejor que queda hoy: ${mejorQ.k}`)), hc, hl,
-      h("div", { class: "note", style: "margin:8px 0 0" }, "Azul: rinde más que su promedio (vistas y likes). Gris: menos. Lo que ya pasó hoy va apagado. Datos desde el 1 de diciembre."));
+    horC = h("div", { class: "card hor" }, h("div", { class: "lab" }, "Sus mejores horarios (por alcance)", !mejorQ ? null : mejorQ === frAhora ? pill("good", "Ahora es buena hora") : pill("neu", `Lo mejor que queda hoy: ${mejorQ.k}`)), hc, hl,
+      h("div", { class: "note", style: "margin:8px 0 0" }, "Mide el alcance: vistas por publicación en cada franja contra su promedio (×1,0). Azul: más vistas que su promedio. Gris: menos. Lo que ya pasó hoy va apagado. Datos desde el 1 de diciembre; todavía son pocos días."));
   }
   app.append(seccion("hoy", "Hoy", `${dSem(D.hoy)} ${dCorta(D.hoy)} · el día va de 12 a. m. a 12 a. m., hora de Bogotá`, h("div", { class: "grid hoy" }, ahora, hero, tiles, semC, cont, horC)));
 
@@ -567,8 +567,10 @@ function render(D) {
   const an = dims.map(([d, key, verbo]) => {
     const g = ((D.grupos || {})[key] || []).filter((f) => f.n > 0), NN = g.reduce((a, f) => a + f.n, 0) || 1;
     const pv = g.reduce((a, f) => a + f.v * f.n, 0) / NN || 1, pl = g.reduce((a, f) => a + f.l * f.n, 0) / NN || 1;
-    const filas = g.map((f) => ({ ...f, iv: f.v / pv, il: f.l / pl, idx: (f.v / pv + f.l / pl) / 2 })), ok = filas.filter((f) => f.n >= 5).sort((a, b) => b.idx - a.idx);
-    return { d, verbo, filas, best: ok[0], worst: ok.length > 1 ? ok[ok.length - 1] : null };
+    const filas = g.map((f) => ({ ...f, iv: f.v / pv, il: f.l / pl, idx: d === "Hora" ? f.v / pv : (f.v / pv + f.l / pl) / 2 })), ok = filas.filter((f) => f.n >= 5).sort((a, b) => b.idx - a.idx);
+    // Solo se recomienda un grupo que gane en vistas y también en likes (así un par de trinos con muchos likes no inflan el resultado). La hora se mide solo por vistas.
+    const firmes = ok.filter((f) => d === "Hora" ? f.iv >= 1 : f.iv >= 1 && f.il >= 1);
+    return { d, verbo, filas, best: firmes[0] || ok[0], worst: ok.length > 1 ? ok[ok.length - 1] : null };
   });
   const fr = an.filter((a) => a.best).map((a) => a.verbo.toLowerCase() + " " + nombre(a.d, a.best.k));
   const gq = h("div", { class: "grid two" });
@@ -588,7 +590,7 @@ function render(D) {
     }
     gq.append(c);
   }
-  app.append(seccion("funciona", "Qué hacer para crecer", "×1,0 es su promedio; ×2,0 rinde el doble (mezcla vistas y likes).",
+  app.append(seccion("funciona", "Qué hacer para crecer", "×1,0 es su promedio; ×2,0 rinde el doble (mezcla vistas y likes; la hora, solo vistas).",
     fr.length ? h("div", { class: "formula", style: "margin-bottom:12px" }, h("div", { class: "k" }, "Su fórmula ganadora"), h("div", { class: "t" }, fr.join(" · ").replace(/^./, (c) => c.toUpperCase()))) : null, gq,
     h("p", { class: "note", style: "margin:10px 2px 0" }, "Azul: por encima de su promedio (la raya punteada). Gris: por debajo. Barras claras: menos de 5 publicaciones, todavía no es confiable. Entre paréntesis, cuántas publicaciones hay; a la derecha, los seguidores que le trajo cada grupo (seg.). Datos desde el 1 de diciembre.")));
 
