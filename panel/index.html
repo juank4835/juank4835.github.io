@@ -283,7 +283,7 @@ async function main() {
   for (const a of analisis) {
     if (!a.best) continue;
     const c = conf(Math.min(a.best.n, a.worst.n));
-    const celda = (f, cls) => h("td", {}, h("div", { class: "dk" }, nombre(a.d, f.k)), h("div", { class: "dv " + cls }, xf(f.idx) + " su promedio"), h("div", { class: "dd" }, fmt(f.v) + " vistas · " + fmt1(f.l) + " likes c/u · " + f.n + " publ."));
+    const celda = (f, cls) => h("td", {}, h("div", { class: "dk" }, nombre(a.d, f.k)), h("div", { class: "dv " + cls }, xf(f.idx) + " su promedio"), h("div", { class: "dd" }, fmt(f.v) + " vistas · " + fmt1(f.l) + " likes c/u · " + f.n + " publ." + (f.sgA != null ? " · " + (+f.sgA).toLocaleString("es-CO", { maximumFractionDigits: 1 }) + " seguidores ganados" : "")));
     tbd.append(h("tr", {}, h("td", { class: "dim" }, a.d), celda(a.best, "up"), celda(a.worst, "down"), h("td", {}, h("span", { class: "badge " + c[1] }, c[0]))));
   }
   c5.append(tbd);
@@ -303,7 +303,7 @@ async function main() {
       el("path", { d: `M${m.l},${y} H${m.l + w - r} Q${m.l + w},${y} ${m.l + w},${y + r} V${y + bh - r} Q${m.l + w},${y + bh} ${m.l + w - r},${y + bh} H${m.l} Z`, fill: f.idx >= 1 ? css("--s1") : css("--axis"), opacity: f.n < 5 ? 0.4 : 1 }, svg);
       el("text", { x: m.l + w + 6, y: y + 12, style: "fill:var(--ink)" }, svg).textContent = xf(f.idx);
       const hit = el("rect", { x: 0, y: m.t + i * rowH, width: W, height: rowH, fill: "transparent" }, svg);
-      hit.addEventListener("pointermove", (ev) => showTip(ev, nombre(a.d, f.k), [[null, "Publicaciones", fmt(f.n)], [null, "Vistas c/u", fmt(f.v) + " (" + xf(f.iv) + ")"], [null, "Likes c/u", fmt1(f.l) + " (" + xf(f.il) + ")"]]));
+      hit.addEventListener("pointermove", (ev) => showTip(ev, nombre(a.d, f.k), [[null, "Publicaciones", fmt(f.n)], [null, "Vistas c/u", fmt(f.v) + " (" + xf(f.iv) + ")"], [null, "Likes c/u", fmt1(f.l) + " (" + xf(f.il) + ")"], [null, "Seguidores ganados", f.sgA != null ? (+f.sgA).toLocaleString("es-CO", { maximumFractionDigits: 1 }) : "–"]]));
       hit.addEventListener("pointerleave", hideTip);
     });
     det.append(box);
