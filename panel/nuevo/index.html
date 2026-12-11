@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+<title>Panel · Economía sin cuentos</title>
+<style>
+.viz-root{color-scheme:light;--plane:#f6f6f4;--surface:#ffffff;--surface2:#f3f3f1;--ink:#191919;--ink2:#666666;--ink3:#8f8f8f;--grid:#e9e9e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.09);
+  --s1:#257de0;--s1soft:#cce3fd;--s2:#f47230;--good:#0aac23;--good-text:#006c10;--good-bg:rgba(10,172,35,.10);--warn:#fbb315;--warn-text:#8a5a00;--warn-bg:rgba(251,179,21,.16);
+  --crit:#dc3c3d;--crit-text:#b42324;--crit-bg:rgba(220,60,61,.10);--wash:rgba(37,125,224,.10);--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px -12px rgba(0,0,0,.10);--lamp:#dcdcda}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--plane:#0b0b0b;--surface:#171717;--surface2:#202020;--ink:#efefef;--ink2:#a3a3a3;--ink3:#7a7a7a;--grid:#2a2a2a;--axis:#474747;--ring:rgba(255,255,255,.09);
+  --s1:#338ced;--s1soft:#0e3d7e;--s2:#e76624;--good:#0aac23;--good-text:#53c556;--good-bg:rgba(10,172,35,.16);--warn:#fbb315;--warn-text:#fbb315;--warn-bg:rgba(251,179,21,.14);
+  --crit:#dc3c3d;--crit-text:#f07a7a;--crit-bg:rgba(220,60,61,.18);--wash:rgba(51,140,237,.16);--shadow:0 1px 2px rgba(0,0,0,.4);--lamp:#333}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--plane:#0b0b0b;--surface:#171717;--surface2:#202020;--ink:#efefef;--ink2:#a3a3a3;--ink3:#7a7a7a;--grid:#2a2a2a;--axis:#474747;--ring:rgba(255,255,255,.09);
+  --s1:#338ced;--s1soft:#0e3d7e;--s2:#e76624;--good:#0aac23;--good-text:#53c556;--good-bg:rgba(10,172,35,.16);--warn:#fbb315;--warn-text:#fbb315;--warn-bg:rgba(251,179,21,.14);
+  --crit:#dc3c3d;--crit-text:#f07a7a;--crit-bg:rgba(220,60,61,.18);--wash:rgba(51,140,237,.16);--shadow:0 1px 2px rgba(0,0,0,.4);--lamp:#333}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.viz-root{min-height:100vh;background:var(--plane);color:var(--ink);font-size:14px;line-height:1.4;padding-bottom:56px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px}
+a{color:inherit}
+.num{font-variant-numeric:tabular-nums}
+
+/* Barra superior */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--plane) 86%,transparent);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--ring)}
+.top .row{display:flex;align-items:center;gap:12px;padding:10px 0}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--ink);color:var(--plane);display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}
+.ttl{min-width:0;flex:1}
+.ttl h1{font-size:15px;margin:0;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl .sub{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:36px;height:36px;border-radius:10px;border:1px solid var(--ring);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none;font-size:16px}
+.ib:active{transform:scale(.96)}
+.ib.spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.nav{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav a{flex:none;text-decoration:none;font-size:13px;padding:6px 12px;border-radius:999px;color:var(--ink2);border:1px solid transparent}
+.nav a.on{background:var(--ink);color:var(--plane)}
+.nav a:not(.on):hover{border-color:var(--ring);color:var(--ink)}
+
+/* Píldoras de estado: siempre icono + texto */
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill.good{background:var(--good-bg);color:var(--good-text)}.pill.warn{background:var(--warn-bg);color:var(--warn-text)}.pill.crit{background:var(--crit-bg);color:var(--crit-text)}.pill.neu{background:var(--surface2);color:var(--ink2)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+
+section{scroll-margin-top:108px;margin-top:28px}
+.sh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 2px 12px}
+.sh h2{font-size:18px;margin:0;font-weight:650;letter-spacing:-.015em}
+.sh p{margin:0;font-size:12.5px;color:var(--ink2);text-align:right}
+.grid{display:grid;gap:12px}
+.card{background:var(--surface);border:1px solid var(--ring);border-radius:16px;padding:16px;box-shadow:var(--shadow);min-width:0}
+.card h3{font-size:14px;margin:0;font-weight:600}
+.note{color:var(--ink2);font-size:12.5px;margin:2px 0 10px}
+.lab{color:var(--ink2);font-size:12.5px;font-weight:500;display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+/* Hoy */
+.hoy{grid-template-columns:repeat(12,1fr)}
+.hero{grid-column:span 5;display:flex;flex-direction:column}
+.hero .big{font-size:72px;line-height:1;font-weight:700;letter-spacing:-.04em;margin:10px 0 6px}
+.hero .ctx{color:var(--ink2);font-size:13px}
+.hero .ctx b{color:var(--ink);font-weight:600}
+.tiles{grid-column:span 7;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile .val{font-size:34px;font-weight:650;letter-spacing:-.03em;margin:8px 0 2px;line-height:1.05}
+.tile .val small{font-size:15px;color:var(--ink2);font-weight:500;letter-spacing:0}
+.tile .cmp{font-size:12.5px;color:var(--ink2)}
+.tile .mini{margin-top:10px}
+.bar{height:8px;border-radius:4px;background:var(--grid);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--s1);border-radius:4px}
+.sem{grid-column:span 5;display:flex;gap:16px;align-items:center}
+.lamps{display:flex;flex-direction:column;gap:6px;background:var(--surface2);padding:8px;border-radius:14px;flex:none}
+.lamps i{width:22px;height:22px;border-radius:50%;background:var(--lamp);display:block}
+.sem .st{font-size:22px;font-weight:650;letter-spacing:-.02em}
+.sem ul{margin:6px 0 0;padding-left:18px;color:var(--ink2);font-size:13px}
+.cont{grid-column:span 7}
+.cont .val{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.cont .val small{font-size:18px;color:var(--ink2);font-weight:500}
+.segs{display:grid;grid-template-columns:repeat(25,1fr);gap:3px;margin:12px 0 8px}
+.segs i{height:22px;border-radius:4px;background:var(--grid)}
+.segs i.f{background:var(--s1)}.segs i.min{box-shadow:inset 0 -3px 0 var(--axis)}.segs i.f.min{box-shadow:none}
+.segs.over i.f{background:var(--crit)}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3)}
+.facts{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--ink2)}
+.facts b{color:var(--ink)}
+
+/* Meta */
+.meta{grid-template-columns:5fr 7fr}
+.road{position:relative;height:14px;border-radius:7px;background:var(--grid);margin:18px 0 8px}
+.road>i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:var(--s1)}
+.road>u{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink2);border-radius:1px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.stats div .k{font-size:12px;color:var(--ink2)}.stats div .v{font-size:22px;font-weight:650;letter-spacing:-.02em}
+
+.two{grid-template-columns:1fr 1fr}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--ink2);font-size:11px;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--ink2);margin:0 0 6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* Plan 7 días */
+.plan{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.day{border:1px solid var(--ring);border-radius:12px;padding:10px;background:var(--surface);min-width:0}
+.day.hoy{border-color:var(--s1);box-shadow:0 0 0 1px var(--s1)}
+.day.fut{opacity:.5;border-style:dashed}
+.day .dn{font-size:12px;color:var(--ink2);display:flex;justify-content:space-between}
+.day .dn b{color:var(--ink)}
+.day .r{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:12.5px;margin-top:6px}
+.day .r span:first-child{color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chk{display:inline-flex;align-items:center;gap:4px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chk.ok{color:var(--good-text)}.chk.no{color:var(--crit-text)}
+
+/* Qué funciona */
+.formula{background:var(--ink);color:var(--plane);border-radius:16px;padding:16px 18px}
+.formula .k{font-size:12px;opacity:.7;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.formula .t{font-size:19px;font-weight:600;line-height:1.35;margin-top:6px;letter-spacing:-.01em}
+.dim .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.grow{display:grid;grid-template-columns:1fr 44px;align-items:center;gap:3px 8px;padding:6px 0;font-size:13px}
+.grow .gk{grid-column:1/-1;display:flex;align-items:center;gap:5px;min-width:0}
+.grow .gk small{color:var(--ink3)}
+.grow .gt{position:relative;height:12px}
+.grow .gt>i{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;background:var(--axis)}
+.grow .gt>i.up{background:var(--s1)}.grow .gt>i.few{opacity:.4}
+.grow .gt>u{position:absolute;top:-4px;bottom:-4px;width:0;border-left:1.5px dashed var(--ink2)}
+.grow .gv{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.tag{font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;margin-left:2px;white-space:nowrap}
+.tag.mas{background:var(--good-bg);color:var(--good-text)}.tag.men{background:var(--surface2);color:var(--ink2)}
+
+/* Listas de trinos */
+.tw{list-style:none;margin:0;padding:0}
+.tw li{border-top:1px solid var(--grid)}
+.tw li:first-child{border-top:0}
+.tw a{display:grid;grid-template-columns:26px 1fr auto;gap:10px;padding:11px 0;text-decoration:none;align-items:start}
+.tw .rk{font-size:12px;color:var(--ink3);font-weight:600;padding-top:2px;font-variant-numeric:tabular-nums}
+.tw .tx{font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tw .mt{color:var(--ink2);font-size:12px;margin-top:3px}
+.tw .bg{text-align:right;min-width:64px}
+.tw .bg b{font-size:18px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tw .bg span{display:block;font-size:11px;color:var(--ink2)}
+.tw .pb{height:4px;border-radius:2px;background:var(--grid);margin-top:7px;overflow:hidden}.tw .pb i{display:block;height:100%;background:var(--s1);border-radius:2px}
+.tw a:hover .tx{text-decoration:underline}
+
+/* Controles */
+.seg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 10px}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:none;font:inherit;font-size:12.5px;padding:6px 12px;border-radius:999px;border:1px solid var(--ring);background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+
+/* Tablas */
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{padding:8px 10px;border-bottom:1px solid var(--grid);text-align:left;vertical-align:middle}
+th{color:var(--ink2);font-weight:500;font-size:12px;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+.cta .cb{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.cta .cb i{height:6px;border-radius:3px;background:var(--s1);display:block;min-width:2px}
+.cta td.srt{font-weight:650}
+.cta a{text-decoration:none;font-weight:600}.cta a:hover{text-decoration:underline}
+.cta .fs{color:var(--ink3);font-size:12px;font-weight:400}
+.scroll{overflow-x:auto;margin:0 -16px;padding:0 16px}
+.dias th:first-child,.dias td:first-child{position:sticky;left:0;background:var(--surface);z-index:1;white-space:nowrap;font-weight:600}
+.dias td{white-space:nowrap}
+.dias .c{display:inline-flex;align-items:center;gap:6px}
+details>summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"Mostrar";font-size:12.5px;font-weight:500;color:var(--ink2);border:1px solid var(--ring);padding:4px 10px;border-radius:999px}
+details[open]>summary::after{content:"Ocultar"}
+details[open]>summary{margin-bottom:10px}
+
+#tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--ring);border-radius:10px;padding:8px 10px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.16);display:none;z-index:50;min-width:150px}
+#tip .row{display:flex;justify-content:space-between;gap:14px;align-items:center}
+#tip strong{font-variant-numeric:tabular-nums}
+.foot{margin-top:28px;color:var(--ink2);font-size:12.5px;display:flex;flex-wrap:wrap;gap:6px 16px}
+.foot a{color:var(--s1);text-decoration:none}
+.sk{height:120px;border-radius:16px;background:linear-gradient(90deg,var(--surface) 0%,var(--surface2) 50%,var(--surface) 100%);background-size:200% 100%;animation:sk 1.2s linear infinite;border:1px solid var(--ring)}
+@keyframes sk{to{background-position:-200% 0}}
+.err{padding:20px;text-align:center}
+.err button{font:inherit;margin-top:10px;padding:8px 16px;border-radius:999px;border:0;background:var(--ink);color:var(--plane);cursor:pointer}
+
+@media (max-width:900px){
+  .hero,.tiles,.sem,.cont{grid-column:1/-1}
+  .meta,.two{grid-template-columns:1fr}
+  .plan{grid-template-columns:repeat(7,minmax(118px,1fr));overflow-x:auto;padding-bottom:4px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+}
+@media (max-width:640px){
+  .wrap{padding:0 12px}
+  .card{padding:14px;border-radius:14px}
+  .hero .big{font-size:64px}
+  .tile .val{font-size:28px}
+  .cont .val{font-size:38px}
+  .segs{gap:2px}.segs i{height:18px;border-radius:3px}
+  .sh{flex-direction:column;gap:2px}.sh p{text-align:left}
+  .formula .t{font-size:16.5px}
+  .scroll{margin:0 -14px;padding:0 14px}
+  /* La tabla de cuentas se vuelve tarjetas */
+  .cta thead{display:none}
+  .cta,.cta tbody,.cta tr{display:block}
+  .cta tr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 10px;padding:12px 0;border-bottom:1px solid var(--grid)}
+  .cta tr:last-child{border-bottom:0}
+  .cta td{display:block;border:0;padding:0;text-align:left!important}
+  .cta td:first-child{grid-column:1/-1;font-size:14.5px}
+  .cta td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--ink2);font-weight:400}
+  .cta .cb{justify-content:flex-start}.cta .cb i{display:none}
+  .cta td.best{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <div class="top"><div class="wrap">
+    <div class="row">
+      <div class="logo">JK</div>
+      <div class="ttl"><h1>Panel de @juank4835</h1><div class="sub" id="upd">Cargando datos…</div></div>
+      <span id="semTop"></span>
+      <button class="ib" id="btnTema" title="Cambiar entre claro y oscuro" aria-label="Cambiar tema"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="ib" id="btnAct" title="Actualizar ahora" aria-label="Actualizar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button>
+    </div>
+    <nav class="nav" id="nav"></nav>
+  </div></div>
+  <div class="wrap" id="app"><section><div class="grid"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></section></div>
+  <div id="tip" role="tooltip"></div>
+</div>
+<script>
+const API = "https://alertas-x.juank4835-b06.workers.dev";
+const META = { fecha: "2026-12-07", seg: 173, metaFecha: "2027-02-28", metaSeg: 1000 };
+const PLAN = { desde: "2026-12-11", dias: 7, baseResp: 178, basePost: 36 };
+const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"], DSEM = ["dom","lun","mar","mié","jue","vie","sáb"];
+const $ = (s, e = document) => e.querySelector(s);
+const nul = (n) => n === null || n === undefined || n === "-" || Number.isNaN(n);
+const fmt = (n) => nul(n) ? "–" : Math.round(n).toLocaleString("es-CO");
+const fmtD = (n, d = 1) => nul(n) ? "–" : (+n).toLocaleString("es-CO", { maximumFractionDigits: d, minimumFractionDigits: d });
+const fmtK = (n) => nul(n) ? "–" : n >= 1e6 ? fmtD(n / 1e6, 1) + " M" : n >= 1e4 ? Math.round(n / 1e3) + " mil" : fmt(n);
+const sgn = (n) => nul(n) ? "–" : (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n));
+const dCorta = (d) => { const [, m, dd] = d.split("-"); return `${+dd} ${MESES[+m - 1]}`; };
+const dSem = (d) => DSEM[new Date(d + "T12:00:00").getDay()];
+const masDias = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const horaB = (ms) => new Date(ms).toLocaleTimeString("es-CO", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit" });
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, a = {}, parent) { const e = document.createElementNS(NS, tag); for (const k in a) { if ((k === "fill" || k === "stroke") && String(a[k]).startsWith("var(")) e.style[k] = a[k]; else e.setAttribute(k, a[k]); } if (parent) parent.appendChild(e); return e; }
+function h(tag, a = {}, ...kids) { const e = document.createElement(tag); for (const k in a) { if (k === "class") e.className = a[k]; else if (a[k] !== null && a[k] !== undefined && a[k] !== false) e.setAttribute(k, a[k]); } for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) e.append(c instanceof Node ? c : document.createTextNode(c)); return e; }
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+const tickFmt = (v, max) => max >= 10000 ? (v / 1000).toLocaleString("es-CO") + " mil" : v.toLocaleString("es-CO");
+const ICO = { good: "✓", warn: "!", crit: "✕", neu: "·" };
+const pill = (tipo, txt) => h("span", { class: "pill " + tipo }, h("span", { "aria-hidden": "true" }, ICO[tipo]), txt);
+const chk = (ok, txt) => h("span", { class: "chk " + (ok ? "ok" : "no") }, ok ? "✓ " : "✕ ", txt);
+
+// Tooltip
+const tip = $("#tip");
+function showTip(ev, title, rows) {
+  tip.replaceChildren(h("div", { style: "font-weight:600;margin-bottom:4px" }, title));
+  for (const [color, label, value] of rows) tip.append(h("div", { class: "row" }, h("span", { style: "display:inline-flex;align-items:center;gap:6px;color:var(--ink2)" }, color ? h("span", { class: "sw", style: `background:${color}` }) : null, label), h("strong", {}, value)));
+  tip.style.display = "block";
+  tip.style.left = Math.max(8, Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8)) + "px";
+  tip.style.top = Math.max(8, Math.min(ev.clientY + 14, innerHeight - tip.offsetHeight - 8)) + "px";
+}
+const hideTip = () => (tip.style.display = "none");
+addEventListener("scroll", hideTip, { passive: true });
+
+// ---------- Gráficos ----------
+function ejeY(svg, W, H, m, lo, hi, n = 4) {
+  for (let i = 0; i <= n; i++) {
+    const v = lo + (hi - lo) * i / n, y = H - m.b - (H - m.t - m.b) * i / n;
+    el("line", { x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: i === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }, svg);
+    el("text", { x: m.l - 6, y: y + 4, "text-anchor": "end" }, svg).textContent = tickFmt(Math.round(v * 100) / 100, hi);
+  }
+}
+// Columnas (simples o apiladas) con línea de meta opcional. El último día (hoy) va marcado.
+function columnas(cont, datos, series, { ref = null, W = 560, H = 230, fmtV = fmt, enteros = false, hoy = null } = {}) {
+  const m = { t: 18, r: ref ? 58 : 10, b: 26, l: 44 };
+  const tot = datos.map((d) => series.reduce((a, s) => a + (d[s.key] || 0), 0));
+  const crudo = Math.max(...tot, ref ? ref.v * 1.2 : 0, 1), max = enteros && crudo <= 8 ? (crudo <= 4 ? 4 : 8) : niceMax(crudo);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }); cont.append(svg);
+  ejeY(svg, W, H, m, 0, max);
+  const band = (W - m.l - m.r) / datos.length, bw = Math.min(28, band * 0.62), y = (v) => H - m.b - (H - m.t - m.b) * v / max;
+  const cada = Math.ceil(datos.length / 8);
+  datos.forEach((d, i) => {
+    const x = m.l + band * i + (band - bw) / 2; let base = 0;
+    const vis = series.filter((s) => (d[s.key] || 0) > 0);
+    vis.forEach((s, j) => {
+      const v = d[s.key], y0 = y(base), y1 = y(base + v), top = j === vis.length - 1, hg = Math.max(0, y0 - y1 - (j > 0 ? 2 : 0)), r = top ? Math.min(4, hg) : 0;
+      el("path", { d: top ? `M${x},${y1 + hg} V${y1 + r} Q${x},${y1} ${x + r},${y1} H${x + bw - r} Q${x + bw},${y1} ${x + bw},${y1 + r} V${y1 + hg} Z` : `M${x},${y1 + hg} V${y1} H${x + bw} V${y1 + hg} Z`, fill: s.color, opacity: hoy && d.d === hoy ? 0.55 : 1 }, svg);
+      base += v;
+    });
+    const esUlt = i === datos.length - 1, esMax = tot[i] === Math.max(...tot);
+    if (tot[i] > 0 && (datos.length <= 8 || esUlt || esMax)) el("text", { x: x + bw / 2, y: y(tot[i]) - 5, "text-anchor": "middle", fill: "var(--ink)" }, svg).textContent = fmtV(tot[i]);
+    if (i % cada === 0 || esUlt) el("text", { x: x + bw / 2, y: H - m.b + 15, "text-anchor": "middle" }, svg).textContent = hoy && d.d === hoy ? "hoy" : dCorta(d.d);
+    const hit = el("rect", { x: m.l + band * i, y: m.t, width: band, height: H - m.t - m.b, fill: "transparent", tabindex: 0 }, svg);
+    const tf = (ev) => showTip(ev, dCorta(d.d) + (hoy && d.d === hoy ? " (hoy, en curso)" : ""), series.map((s) => [s.color, s.label, fmtV(d[s.key] || 0)]).concat(series.length > 1 ? [[null, "Total", fmtV(tot[i])]] : []).concat(ref ? [[null, ref.label, fmtV(ref.v)]] : []));
+    hit.addEventListener("pointermove", tf); hit.addEventListener("pointerleave", hideTip);
+    hit.addEventListener("focus", () => { const b = hit.getBoundingClientRect(); tf({ clientX: b.x + b.width / 2, clientY: b.y + 20 }); }); hit.addEventListener("blur", hideTip);
+  });
+  if (ref) {
+    el("line", { x1: m.l, x2: W - m.r, y1: y(ref.v), y2: y(ref.v), stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, svg);
+    el("text", { x: W - m.r + 5, y: y(ref.v) + 4 }, svg).textContent = `${ref.label} ${fmtV(ref.v)}`;
+  }
+}
+// Línea de seguidores con la ruta a la meta
+function lineaSeguidores(cont, dias) {
+  const pts = dias.filter((d) => !nul(d.seg)), W = 640, H = 250, m = { t: 18, r: 46, b: 26, l: 44 };
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }); cont.append(svg);
+  if (!pts.length) return;
+  const T = (d) => Date.parse(d), t0 = T(pts[0].d), t1 = Math.max(T(pts[pts.length - 1].d), t0 + 864e5);
+  const ruta = (t) => META.seg + (META.metaSeg - META.seg) * (t - T(META.fecha)) / (T(META.metaFecha) - T(META.fecha));
+  const vals = pts.map((p) => p.seg).concat([ruta(t0), ruta(t1)]);
+  const lo = Math.floor(Math.min(...vals) / 10) * 10 - 10, hi = lo + 4 * Math.ceil((Math.max(...vals) + 5 - lo) / 20) * 5;
+  const x = (t) => m.l + (W - m.l - m.r) * (t - t0) / (t1 - t0), y = (v) => H - m.b - (H - m.t - m.b) * (v - lo) / (hi - lo);
+  ejeY(svg, W, H, m, lo, hi);
+  el("line", { x1: x(t0), x2: x(t1), y1: y(ruta(t0)), y2: y(ruta(t1)), stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, svg);
+  el("text", { x: x(t0) + 6, y: y(ruta(t0)) + 16 }, svg).textContent = "Ruta a 1.000";
+  const path = pts.map((p, i) => `${i ? "L" : "M"}${x(T(p.d))},${y(p.seg)}`).join(" "), last = pts[pts.length - 1];
+  el("path", { d: path + ` L${x(T(last.d))},${H - m.b} L${x(t0)},${H - m.b} Z`, fill: "var(--wash)" }, svg);
+  el("path", { d: path, fill: "none", stroke: "var(--s1)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+  const cada = Math.ceil(pts.length / 7);
+  pts.forEach((p, i) => { if (i % cada === 0 || i === pts.length - 1) el("text", { x: x(T(p.d)), y: H - m.b + 15, "text-anchor": "middle" }, svg).textContent = dCorta(p.d); });
+  const dot = el("circle", { cx: x(T(last.d)), cy: y(last.seg), r: 5, fill: "var(--s1)", stroke: "var(--surface)", "stroke-width": 2 }, svg);
+  el("text", { x: x(T(last.d)) + 9, y: y(last.seg) + 4, fill: "var(--ink)", style: "font-weight:600;font-size:13px" }, svg).textContent = fmt(last.seg);
+  const vl = el("line", { y1: m.t, y2: H - m.b, stroke: "var(--axis)", visibility: "hidden" }, svg);
+  const hit = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" }, svg);
+  hit.addEventListener("pointermove", (ev) => {
+    const b = svg.getBoundingClientRect(), px = (ev.clientX - b.left) * W / b.width;
+    let best = pts[0]; for (const p of pts) if (Math.abs(x(T(p.d)) - px) < Math.abs(x(T(best.d)) - px)) best = p;
+    const bx = x(T(best.d)); vl.setAttribute("x1", bx); vl.setAttribute("x2", bx); vl.setAttribute("visibility", "visible");
+    showTip(ev, dCorta(best.d), [["var(--s1)", "Seguidores", fmt(best.seg)], [null, "Ruta a 1.000", fmt(ruta(T(best.d)))]]);
+  });
+  hit.addEventListener("pointerleave", () => { vl.setAttribute("visibility", "hidden"); hideTip(); });
+}
+// Seguidores hora a hora (hoy), en escalera
+function horasHoy(cont, mapa, base) {
+  const hs = Object.keys(mapa).map(Number).sort((a, b) => a - b); if (!hs.length) return;
+  const pts = (base !== null && hs[0] > 0 ? [[0, base]] : []).concat(hs.map((k) => [k, mapa[k]]));
+  const W = 420, H = 104, m = { t: 14, r: 34, b: 20, l: 6 }, vals = pts.map((p) => p[1]), lo = Math.min(...vals) - 1, hi = Math.max(...vals) + 1;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Seguidores hora a hora hoy" }); cont.append(svg);
+  const x = (hh) => m.l + (W - m.l - m.r) * hh / 24, y = (v) => H - m.b - (H - m.t - m.b) * (v - lo) / (hi - lo);
+  el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: "var(--axis)" }, svg);
+  [[0, "12 a. m."], [6, "6 a. m."], [12, "12 m."], [18, "6 p. m."]].forEach(([hh, t]) => el("text", { x: x(hh), y: H - 5, "text-anchor": hh ? "middle" : "start" }, svg).textContent = t);
+  let d = `M${x(pts[0][0])},${y(pts[0][1])}`; for (let i = 1; i < pts.length; i++) d += ` H${x(pts[i][0])} V${y(pts[i][1])}`;
+  const L = pts[pts.length - 1];
+  el("path", { d: d + ` V${H - m.b} H${x(pts[0][0])} Z`, fill: "var(--wash)" }, svg);
+  el("path", { d, fill: "none", stroke: "var(--s1)", "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+  el("circle", { cx: x(L[0]), cy: y(L[1]), r: 4.5, fill: "var(--s1)", stroke: "var(--surface)", "stroke-width": 2 }, svg);
+  el("text", { x: x(L[0]) + 8, y: y(L[1]) + 4, fill: "var(--ink)", style: "font-weight:600" }, svg).textContent = fmt(L[1]);
+  const hit = el("rect", { x: m.l, y: 0, width: W - m.l - m.r, height: H - m.b, fill: "transparent" }, svg);
+  const hh12 = (k) => k === 0 ? "12 a. m." : k === 12 ? "12 m." : k < 12 ? k + " a. m." : (k - 12) + " p. m.";
+  hit.addEventListener("pointermove", (ev) => { const b = svg.getBoundingClientRect(), px = (ev.clientX - b.left) * W / b.width; let best = pts[0]; for (const p of pts) if (x(p[0]) <= px) best = p; showTip(ev, hh12(best[0]), [["var(--s1)", "Seguidores", fmt(best[1])]]); });
+  hit.addEventListener("pointerleave", hideTip);
+}
+// Mini columnas de los últimos días para cada indicador (hoy resaltado, meta punteada)
+function mini(vals, meta) {
+  const W = 200, H = 34, n = vals.length, max = Math.max(...vals.map((v) => v.v || 0), meta || 0, 1e-9) * 1.1, band = W / n, bw = Math.min(18, band - 4);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", preserveAspectRatio: "none", style: "height:34px" });
+  vals.forEach((v, i) => { const hg = Math.max(2, (H - 2) * (v.v || 0) / max), x = i * band + (band - bw) / 2, r = Math.min(3, hg);
+    const p = el("path", { d: `M${x},${H} V${H - hg + r} Q${x},${H - hg} ${x + r},${H - hg} H${x + bw - r} Q${x + bw},${H - hg} ${x + bw},${H - hg + r} V${H} Z`, fill: i === n - 1 ? "var(--s1)" : "var(--s1soft)" }, svg);
+    el("title", {}, p).textContent = `${dCorta(v.d)}: ${v.t}`; });
+  if (meta) { const y = H - (H - 2) * meta / max; el("line", { x1: 0, x2: W, y1: y, y2: y, stroke: "var(--ink2)", "stroke-dasharray": "3 3", "stroke-width": 1, "vector-effect": "non-scaling-stroke" }, svg); }
+  return h("div", { class: "mini", title: "Últimos días; la línea punteada es la meta" }, svg);
+}
+
+// Línea de tiempo de hoy: una raya por publicación, según la hora
+function lineaDia(pubs) {
+  if (!pubs || !pubs.length) return null;
+  const W = innerWidth < 640 ? 340 : 600, H = 50, m = { l: 4, r: 4 }, x = (hh) => m.l + (W - m.l - m.r) * hh / 24;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Publicaciones de hoy por hora" });
+  el("line", { x1: m.l, x2: W - m.r, y1: 30, y2: 30, stroke: "var(--axis)" }, svg);
+  [[0, "12 a. m.", "start"], [6, "6 a. m.", "middle"], [12, "12 m.", "middle"], [18, "6 p. m.", "middle"], [24, "12 a. m.", "end"]].forEach(([hh, t, a]) => { el("line", { x1: x(hh), x2: x(hh), y1: 30, y2: 34, stroke: "var(--axis)" }, svg); el("text", { x: x(hh), y: 46, "text-anchor": a }, svg).textContent = t; });
+  for (const p of pubs) el("rect", { x: x(p.h) - 1.5, y: 6, width: 3, height: 22, rx: 1.5, fill: p.tipo === "resp" ? "var(--s1)" : "var(--s2)" }, svg);
+  const hm = (hh) => { const H0 = Math.floor(hh), M = Math.round((hh - H0) * 60); return `${H0 % 12 || 12}:${String(M).padStart(2, "0")} ${H0 < 12 ? "a. m." : "p. m."}`; };
+  const hit = el("rect", { x: 0, y: 0, width: W, height: 34, fill: "transparent" }, svg);
+  hit.addEventListener("pointermove", (ev) => { const b = svg.getBoundingClientRect(), hh = ((ev.clientX - b.left) * W / b.width - m.l) / (W - m.l - m.r) * 24; let best = pubs[0]; for (const p of pubs) if (Math.abs(p.h - hh) < Math.abs(best.h - hh)) best = p;
+    showTip(ev, hm(best.h) + (best.a ? " · @" + best.a : best.tipo === "resp" ? "" : " · post propio"), [[null, "Vistas", fmt(best.v)], [null, "Likes", fmt(best.l)]]); });
+  hit.addEventListener("pointerleave", hideTip);
+  return h("div", { style: "margin-top:14px" }, h("div", { class: "lab", style: "margin-bottom:6px" }, "A qué horas publicó hoy"), h("div", { class: "legend" }, h("span", {}, h("span", { class: "sw", style: "background:var(--s1)" }), "Respuestas"), h("span", {}, h("span", { class: "sw", style: "background:var(--s2)" }), "Posts propios")), svg);
+}
+
+// ---------- Página ----------
+function tile({ label, valor, unidad, estado, cmp, serie, meta }) {
+  return h("div", { class: "card tile" }, h("div", { class: "lab" }, label, estado), h("div", { class: "val num" }, valor, unidad ? h("small", {}, " " + unidad) : null), h("div", { class: "cmp" }, cmp), serie && serie.length > 1 ? mini(serie, meta) : null);
+}
+function seccion(id, titulo, nota, ...kids) { return h("section", { id }, h("div", { class: "sh" }, h("h2", {}, titulo), nota ? h("p", {}, nota) : null), ...kids); }
+
+function render(D) {
+  const app = $("#app"); app.replaceChildren(); hideTip();
+  const act = new Date(D.actualizado);
+  const pintaUpd = () => { const min = Math.max(0, Math.round((Date.now() - act) / 60000)); $("#upd").textContent = `Actualizado ${min < 1 ? "hace un momento" : "hace " + min + " min"} · ${horaB(act)}, hora de Bogotá`; };
+  pintaUpd(); clearInterval(render._t); render._t = setInterval(pintaUpd, 30000);
+
+  const dias = D.dias.filter((d) => d.d >= META.fecha).map((d) => ({ ...d }));
+  const N = D.norte.slice().sort((a, b) => a.d.localeCompare(b.d));
+  const hoyN = N.find((n) => n.d === D.hoy) || {}, ayerN = N.filter((n) => n.d < D.hoy).pop() || {};
+  const horas = Object.keys(D.seguidoresAhora || {}).map(Number).sort((a, b) => a - b);
+  const segAhora = horas.length ? D.seguidoresAhora[horas[horas.length - 1]] : (dias.filter((d) => d.seg).pop() || {}).seg;
+  const segAyer = (dias.filter((d) => d.d < D.hoy && d.seg).pop() || {}).seg;
+  const ganHoy = segAhora && segAyer ? segAhora - segAyer : !nul(hoyN.gan) ? hoyN.gan : null;
+  if (segAhora) { const t = dias.find((d) => d.d === D.hoy); if (t) t.seg = segAhora; else dias.push({ d: D.hoy, seg: segAhora }); }
+  const diaHoy = D.dias.find((d) => d.d === D.hoy) || {}, diaAyer = D.dias.filter((d) => d.d < D.hoy).pop() || {};
+  const ult7 = N.slice(-7);
+
+  // Semáforo: usa el del programa si viene en los datos; si no, la versión rápida por ritmo de publicación.
+  let sem;
+  if (D.semaforo && D.semaforo.nivel !== undefined) sem = { nivel: D.semaforo.nivel, motivos: D.semaforo.motivos || [], completo: true, ts: D.semaforo.ts };
+  else { const mot = [hoyN.nR > 25 && `Lleva ${hoyN.nR} respuestas hoy (el tope es 25)`, hoyN.rapidas > 0 && `${hoyN.rapidas} respuestas salieron a menos de 8 min de la anterior`].filter(Boolean); sem = { nivel: mot.length ? 1 : 0, motivos: mot, completo: false }; }
+  const SEM = [["good", "Normal", "Nada raro en su alcance."], ["warn", "Ojo", ""], ["crit", "Posible limitación", ""]][sem.nivel] || ["neu", "Sin datos", ""];
+  $("#semTop").replaceChildren(h("a", { href: "#hoy", style: "text-decoration:none" }, pill(SEM[0], SEM[1])));
+
+  // ===== HOY =====
+  const metaGan = 10, okGan = ganHoy !== null && ganHoy >= metaGan;
+  const hero = h("div", { class: "card hero" },
+    h("div", { class: "lab" }, "Seguidores netos hoy", ganHoy === null ? pill("neu", "Sin dato") : okGan ? pill("good", "Meta de 10 cumplida") : pill("neu", `Faltan ${metaGan - ganHoy} para la meta de 10`)),
+    h("div", { class: "big num" }, sgn(ganHoy)),
+    h("div", { class: "ctx" }, h("b", { class: "num" }, fmt(segAhora)), " seguidores en total · ayer ", h("b", { class: "num" }, sgn(ayerN.gan))),
+    h("div", { style: "margin-top:auto;padding-top:14px" }));
+  horasHoy(hero.lastChild, D.seguidoresAhora || {}, segAhora !== undefined && ganHoy !== null ? segAhora - ganHoy : null);
+
+  const s1k = nul(hoyN.s1k) ? null : +hoyN.s1k, aci = hoyN.aciertos ?? 0;
+  const tiles = h("div", { class: "tiles" },
+    tile({ label: "Seguidores por 1.000 vistas", valor: s1k === null ? "–" : fmtD(s1k, 2), estado: s1k === null ? null : s1k >= 1 ? pill("good", "Meta 1") : pill("warn", "Meta 1"),
+      cmp: `Ayer ${nul(ayerN.s1k) ? "–" : fmtD(+ayerN.s1k, 2)} · qué tanto convierte su alcance`, serie: ult7.filter((n) => !nul(n.s1k)).map((n) => ({ d: n.d, v: +n.s1k, t: fmtD(+n.s1k, 2) })), meta: 1 }),
+    tile({ label: "Aciertos hoy", valor: fmt(aci), unidad: "de 3", estado: aci >= 3 ? pill("good", "Meta 3") : pill("neu", `Faltan ${3 - aci}`),
+      cmp: `Ayer ${fmt(ayerN.aciertos)} · respuestas con más de 1.000 vistas`, serie: ult7.map((n) => ({ d: n.d, v: n.aciertos, t: fmt(n.aciertos) })), meta: 3 }),
+    tile({ label: "Clic al perfil", valor: nul(hoyN.cpR) ? "–" : fmtD(hoyN.cpRv * 100, 2), unidad: "%", estado: nul(hoyN.cpR) ? null : hoyN.cpRv >= 0.01 ? pill("good", "Meta 1 %") : pill("warn", "Meta 1 %"),
+      cmp: `Ayer ${nul(ayerN.cpR) ? "–" : fmtD(ayerN.cpRv * 100, 2) + " %"} · de quienes ven sus respuestas`, serie: ult7.filter((n) => n.an).map((n) => ({ d: n.d, v: n.cpRv * 100, t: fmtD(n.cpRv * 100, 2) + " %" })), meta: 1 }),
+    tile({ label: "Vistas hoy", valor: fmt(diaHoy.v), estado: null,
+      cmp: `Ayer cerró en ${fmt(diaAyer.v)} · mitad de respuestas pasa de ${fmt(hoyN.medR)}`, serie: D.dias.slice(-7).map((d) => ({ d: d.d, v: d.v, t: fmt(d.v) })) }));
+
+  const lamps = h("div", { class: "lamps", "aria-hidden": "true" }, ...[2, 1, 0].map((n) => h("i", { style: sem.nivel === n ? `background:var(--${["good", "warn", "crit"][n]});box-shadow:0 0 14px var(--${["good", "warn", "crit"][n]})` : null })));
+  const semC = h("div", { class: "card sem" }, lamps, h("div", { style: "min-width:0" },
+    h("div", { class: "lab" }, sem.completo ? "Semáforo de limitación" + (sem.ts ? " · calculado a las " + horaB(sem.ts) : "") : "Semáforo (versión rápida)"),
+    h("div", { class: "st" }, SEM[1]),
+    sem.motivos.length ? h("ul", {}, ...sem.motivos.map((t) => h("li", {}, t))) : h("div", { class: "note", style: "margin:4px 0 0" }, SEM[2] || "Sin alertas."),
+    h("div", { style: "margin-top:8px;font-size:12.5px" }, h("a", { href: API + "/limitacion", target: "_blank", rel: "noopener", style: "color:var(--s1);text-decoration:none" }, "Ver el semáforo completo (hoy contra ayer) →"))));
+
+  const nR = hoyN.nR ?? 0, over = nR > 25;
+  const segs = h("div", { class: "segs" + (over ? " over" : ""), role: "img", "aria-label": `${nR} de 25 respuestas` }, ...Array.from({ length: 25 }, (_, i) => h("i", { class: (i < nR ? "f" : "") + (i === 14 ? " min" : "") })));
+  const estC = over ? pill("crit", `Se pasó por ${nR - 25}`) : nR === 25 ? pill("warn", "Llegó al tope") : nR >= 20 ? pill("warn", `Le quedan ${25 - nR}`) : nR >= 15 ? pill("good", `En el rango · le quedan ${25 - nR}`) : pill("neu", `Faltan ${15 - nR} para el mínimo`);
+  const facts = h("div", { class: "facts" });
+  if (D.ultResp) { const min = Math.floor((Date.now() - D.ultResp) / 60000), libre = D.ultResp + 8 * 60000;
+    facts.append(h("span", {}, "Última respuesta: ", h("b", {}, `hace ${min} min`)), h("span", {}, min >= 8 ? chk(true, "ya puede responder") : chk(false, `espere hasta las ${horaB(libre)}`))); }
+  facts.append(h("span", {}, "A menos de 8 min: ", (hoyN.rapidas ?? 0) === 0 ? chk(true, "0") : chk(false, fmt(hoyN.rapidas))), h("span", {}, "Posts propios: ", chk((hoyN.nP ?? 0) >= 2, `${fmt(hoyN.nP ?? 0)} de 2–3`)));
+  const cont = h("div", { class: "card cont" }, h("div", { class: "lab" }, "Respuestas de hoy", estC),
+    h("div", { class: "val num", style: "margin-top:8px" }, fmt(nR), h("small", {}, " de 25")), segs,
+    h("div", { class: "scale" }, h("span", {}, "0"), h("span", {}, "mínimo 15"), h("span", {}, "tope 25")), facts, lineaDia(D.hoyPubs),
+    nR >= 25 ? h("div", { class: "note", style: "margin:10px 0 0;color:var(--ink)" }, "No publique más respuestas hoy. Si tiene otra lista, conviértala en post propio.") : null);
+
+  app.append(seccion("hoy", "Hoy", `${dSem(D.hoy)} ${dCorta(D.hoy)} · el día va de 12 a. m. a 12 a. m., hora de Bogotá`, h("div", { class: "grid hoy" }, hero, tiles, semC, cont)));
+
+  // ===== META =====
+  const diasRest = Math.max(1, Math.round((Date.parse(META.metaFecha) - Date.now()) / 864e5)), falta = META.metaSeg - (segAhora || 0), ritmo = falta / diasRest;
+  const d7 = dias.filter((d) => d.seg).slice(-8), ritmoReal = d7.length > 1 ? (d7[d7.length - 1].seg - d7[0].seg) / (d7.length - 1) : null;
+  const pctM = Math.max(0, Math.min(100, 100 * ((segAhora || 0) - META.seg) / (META.metaSeg - META.seg)));
+  const pctT = Math.max(0, Math.min(100, 100 * (Date.now() - Date.parse(META.fecha)) / (Date.parse(META.metaFecha) - Date.parse(META.fecha))));
+  const llega = ritmoReal > 0 ? new Date(Date.now() + falta / ritmoReal * 864e5) : null, aTiempo = ritmoReal !== null && ritmoReal >= ritmo;
+  const cM = h("div", { class: "card" }, h("div", { class: "lab" }, "Camino a 1.000 seguidores", ritmoReal === null ? null : aTiempo ? pill("good", "Va a tiempo") : pill("warn", "Va por debajo del ritmo")),
+    h("div", { class: "tile" }, h("div", { class: "val num", style: "font-size:40px" }, fmt(segAhora), h("small", {}, " de 1.000"))),
+    h("div", { class: "road", title: "La barra azul es su avance; la raya es por dónde debería ir hoy" }, h("i", { style: `width:${pctM.toFixed(1)}%` }), h("u", { style: `left:${pctT.toFixed(1)}%` })),
+    h("div", { class: "scale" }, h("span", {}, `${fmt(META.seg)} · ${dCorta(META.fecha)}`), h("span", {}, "1.000 · 28 feb")),
+    h("div", { class: "stats" },
+      h("div", {}, h("div", { class: "k" }, "Le faltan"), h("div", { class: "v num" }, fmt(falta))),
+      h("div", {}, h("div", { class: "k" }, "Días que quedan"), h("div", { class: "v num" }, fmt(diasRest))),
+      h("div", {}, h("div", { class: "k" }, "Necesita al día"), h("div", { class: "v num" }, fmtD(ritmo))),
+      h("div", {}, h("div", { class: "k" }, "Lleva al día (última semana)"), h("div", { class: "v num" }, fmtD(ritmoReal)))),
+    h("div", { class: "note", style: "margin:14px 0 0" }, llega ? `A este ritmo llegaría a 1.000 el ${llega.getDate()} de ${["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"][llega.getMonth()]} de ${llega.getFullYear()}.` : ""));
+  const cL = h("div", { class: "card" }, h("h3", {}, "Seguidores día a día"), h("p", { class: "note" }, "Su total contra la ruta que lleva a 1.000 el 28 de febrero."));
+  lineaSeguidores(cL, dias);
+  app.append(seccion("meta", "La meta", null, h("div", { class: "grid meta" }, cM, cL)));
+
+  // ===== TENDENCIA =====
+  const c0 = h("div", { class: "card" }, h("h3", {}, "Seguidores netos por día"), h("p", { class: "note" }, "Cuántos ganó cada día."));
+  columnas(c0, N.filter((n) => !nul(n.gan)).map((n) => ({ d: n.d, g: Math.max(0, n.gan) })), [{ key: "g", label: "Seguidores netos", color: "var(--s1)" }], { ref: { v: 10, label: "Meta" }, hoy: D.hoy });
+  const c2 = h("div", { class: "card" }, h("h3", {}, "Vistas por día"), h("div", { class: "legend", style: "margin-top:4px" }, h("span", {}, h("span", { class: "sw", style: "background:var(--s1)" }), "Respuestas"), h("span", {}, h("span", { class: "sw", style: "background:var(--s2)" }), "Posts propios")));
+  columnas(c2, D.dias.filter((d) => d.v !== undefined), [{ key: "vR", label: "Respuestas", color: "var(--s1)" }, { key: "vP", label: "Posts propios", color: "var(--s2)" }], { hoy: D.hoy });
+  const c3 = h("div", { class: "card" }, h("h3", {}, "Seguidores por cada 1.000 vistas"), h("p", { class: "note" }, "Qué tan bien convierte el alcance en seguidores."));
+  columnas(c3, N.filter((n) => !nul(n.s1k)).map((n) => ({ d: n.d, s: +n.s1k })), [{ key: "s", label: "Seg./1.000 vistas", color: "var(--s1)" }], { ref: { v: 1, label: "Meta" }, fmtV: (v) => fmtD(v, 2), hoy: D.hoy });
+  const c4 = h("div", { class: "card" }, h("h3", {}, "Aciertos por día"), h("p", { class: "note" }, "Respuestas que pasaron de 1.000 vistas."));
+  columnas(c4, N.map((n) => ({ d: n.d, a: n.aciertos })), [{ key: "a", label: "Aciertos", color: "var(--s1)" }], { ref: { v: 3, label: "Meta" }, enteros: true, hoy: D.hoy });
+  app.append(seccion("tendencia", "Tendencia", "La columna más clara es hoy, que sigue en curso.", h("div", { class: "grid two" }, c0, c2, c3, c4)));
+
+  // ===== PLAN 7 DÍAS =====
+  const plan = h("div", { class: "plan" });
+  for (let i = 0; i < PLAN.dias; i++) {
+    const d = masDias(PLAN.desde, i), n = N.find((x) => x.d === d), dd = D.dias.find((x) => x.d === d), fut = d > D.hoy;
+    const c = h("div", { class: "day" + (d === D.hoy ? " hoy" : "") + (fut ? " fut" : "") }, h("div", { class: "dn" }, h("b", {}, `Día ${i + 1}`), `${dSem(d)} ${dCorta(d)}`));
+    if (n) { const vcu = dd && dd.resp ? Math.round(dd.vR / dd.resp) : null;
+      c.append(h("div", { class: "r" }, h("span", {}, "Respuestas"), chk(n.nR >= 15 && n.nR <= 25, fmt(n.nR))), h("div", { class: "r" }, h("span", {}, "Posts"), chk(n.nP >= 2, fmt(n.nP))),
+        h("div", { class: "r" }, h("span", {}, "A <8 min"), chk(n.rapidas === 0, fmt(n.rapidas))), h("div", { class: "r" }, h("span", {}, "Vistas c/u"), h("b", { class: "num", title: `Base del 10 de dic: ${PLAN.baseResp}` }, fmt(vcu)))); }
+    else c.append(h("div", { class: "r" }, h("span", {}, fut ? "Pendiente" : "Sin datos")));
+    plan.append(c);
+  }
+  app.append(seccion("plan", "Plan de 7 días", "Cada día: 15 a 25 respuestas espaciadas 8 min o más, y 2 a 3 posts propios.", plan));
+
+  // ===== QUÉ FUNCIONA =====
+  const dims = [["Tema", "Por tema", "Hable de"], ["Cuenta", "Por tamaño de la cuenta a la que respondió", "Responda a cuentas de"], ["Momento", "Por rapidez (minutos tras el trino original)", "Responda"], ["Hora", "Por hora del día", "Publique de"]];
+  const nombre = (d, k) => k === "Otro" ? "temas sueltos" : d === "Cuenta" ? k + " seguidores" : d === "Momento" ? k + " después" : k;
+  const xf = (v) => "×" + fmtD(v, 1);
+  const an = dims.map(([d, key, verbo]) => {
+    const g = ((D.grupos || {})[key] || []).filter((f) => f.n > 0), NN = g.reduce((a, f) => a + f.n, 0) || 1;
+    const pv = g.reduce((a, f) => a + f.v * f.n, 0) / NN || 1, pl = g.reduce((a, f) => a + f.l * f.n, 0) / NN || 1;
+    const filas = g.map((f) => ({ ...f, iv: f.v / pv, il: f.l / pl, idx: (f.v / pv + f.l / pl) / 2 })), ok = filas.filter((f) => f.n >= 5).sort((a, b) => b.idx - a.idx);
+    return { d, verbo, filas, best: ok[0], worst: ok.length > 1 ? ok[ok.length - 1] : null };
+  });
+  const fr = an.filter((a) => a.best).map((a) => a.verbo.toLowerCase() + " " + nombre(a.d, a.best.k));
+  const gq = h("div", { class: "grid two" });
+  for (const a of an) {
+    if (!a.filas.length) continue;
+    const filas = a.filas.slice(); if (a.d === "Tema") filas.sort((x, y) => y.idx - x.idx);
+    const max = Math.max(2, ...filas.map((f) => f.idx)), nMin = a.best && a.worst ? Math.min(a.best.n, a.worst.n) : 0;
+    const c = h("div", { class: "card dim" }, h("div", { class: "hd" }, h("h3", {}, a.d), h("span", { class: "pill neu", title: "Según cuántas publicaciones hay en los grupos comparados" }, "Confianza " + (nMin >= 20 ? "alta" : nMin >= 10 ? "media" : "baja"))));
+    for (const f of filas) {
+      const row = h("div", { class: "grow", tabindex: 0 },
+        h("div", { class: "gk" }, nombre(a.d, f.k), " ", h("small", {}, "(" + f.n + ")"), a.best === f ? h("span", { class: "tag mas" }, "Haga más") : a.worst === f ? h("span", { class: "tag men" }, "Evite") : null),
+        h("div", { class: "gt" }, h("i", { class: (f.idx >= 1 ? "up" : "") + (f.n < 5 ? " few" : ""), style: `width:${(100 * f.idx / max).toFixed(1)}%` }), h("u", { style: `left:${(100 / max).toFixed(1)}%` })),
+        h("div", { class: "gv" }, xf(f.idx)));
+      const tf = (ev) => showTip(ev, nombre(a.d, f.k), [[null, "Publicaciones", fmt(f.n)], [null, "Vistas c/u", fmt(f.v) + " (" + xf(f.iv) + ")"], [null, "Likes c/u", fmtD(f.l) + " (" + xf(f.il) + ")"], [null, "Seguidores ganados", nul(f.sgA) ? "–" : fmtD(f.sgA)]]);
+      row.addEventListener("pointermove", tf); row.addEventListener("pointerleave", hideTip);
+      c.append(row);
+    }
+    gq.append(c);
+  }
+  app.append(seccion("funciona", "Qué hacer para crecer", "×1,0 es su promedio; ×2,0 rinde el doble (mezcla vistas y likes).",
+    fr.length ? h("div", { class: "formula", style: "margin-bottom:12px" }, h("div", { class: "k" }, "Su fórmula ganadora"), h("div", { class: "t" }, fr.join(" · ").replace(/^./, (c) => c.toUpperCase()))) : null, gq,
+    h("p", { class: "note", style: "margin:10px 2px 0" }, "Azul: por encima de su promedio (la raya punteada). Gris: por debajo. Barras claras: menos de 5 publicaciones, todavía no es confiable. Entre paréntesis, cuántas publicaciones hay. Datos desde el 1 de diciembre.")));
+
+  // ===== TRINOS =====
+  const lista = (items, valor, etiqueta, maxV) => { const ol = h("ol", { class: "tw" });
+    items.forEach((t, i) => ol.append(h("li", {}, h("a", { href: `https://x.com/${D.cuenta}/status/${t.id}`, target: "_blank", rel: "noopener" },
+      h("span", { class: "rk" }, String(i + 1)),
+      h("div", { style: "min-width:0" }, h("div", { class: "tx" }, t.tx || "(trino)"), h("div", { class: "mt" }, [t.a ? "@" + t.a : t.tipo === "post" ? "Post propio" : null, t.tema, t.d ? dCorta(t.d) : null, fmt(t.v) + " vistas", valor === "sg" ? fmt(t.l) + " likes" : null].filter(Boolean).join(" · ")), h("div", { class: "pb" }, h("i", { style: `width:${(100 * t[valor] / maxV).toFixed(1)}%` }))),
+      h("div", { class: "bg" }, h("b", {}, valor === "sg" ? fmtD(t.sg, t.sg % 1 ? 1 : 0) : fmt(t.l)), h("span", {}, etiqueta)))))); return ol; };
+  const A = D.atrib || {};
+  const c8 = h("div", { class: "card" }, h("h3", {}, "Los que le trajeron seguidores"));
+  if (!A.conectado) c8.append(h("p", { class: "note" }, "Todavía no está activo. Falta volver a entrar a ", h("a", { href: API + "/oauth/login", target: "_blank", style: "color:var(--s1)" }, "/oauth/login"), " para darle a X los permisos de likes y seguidores."));
+  else { c8.append(h("p", { class: "note" }, `${fmt(A.nuevos || 0)} seguidores nuevos, ${fmt(A.atribuidos || 0)} con trino identificado (${A.nuevos ? Math.round(100 * A.atribuidos / A.nuevos) : 0} %). Si un seguidor le dio like a dos trinos antes de seguirlo, cada uno se lleva 0,5.`));
+    if (A.lista && A.lista.length) c8.append(lista(A.lista.slice(0, 8), "sg", "seguidores", Math.max(...A.lista.map((t) => t.sg)))); else c8.append(h("p", { class: "note" }, "Aún no hay seguidores atribuidos.")); }
+  const top = (D.top || []).slice(0, 8), c7 = h("div", { class: "card" }, h("h3", {}, "Los de más likes"), h("p", { class: "note" }, "Toque cualquiera para abrirlo en X."), lista(top, "l", "likes", Math.max(1, ...top.map((t) => t.l))));
+  app.append(seccion("trinos", "Sus mejores trinos", null, h("div", { class: "grid two" }, c8, c7)));
+
+  // ===== CUENTAS =====
+  const c9 = h("div", { class: "card" });
+  if (!D.porCuenta) c9.append(h("p", {}, "Falta pegar el programa nuevo en Cloudflare para ver esta tabla."));
+  else {
+    const ord = { "Seguidores ganados": "sg", "Likes": "l", "Likes por respuesta": "lProm", "Vistas por respuesta": "vProm", "Clics al perfil": "pc", "Más respuestas": "n" };
+    let orden = "Seguidores ganados", solo = false, todas = false; const box = h("div", {});
+    const pinta = () => {
+      const k = ord[orden], base = D.porCuenta.filter((x) => !solo || (x.seg >= 1e5 && x.seg <= 1e6)).slice().sort((a, b) => (b[k] || 0) - (a[k] || 0) || b.l - a.l), filas = base.slice(0, todas ? 60 : 12), mx = Math.max(1e-9, ...filas.map((x) => x[k] || 0));
+      const col = (key, lab, f, x) => { const s = key === k; return h("td", { class: "n" + (s ? " srt" : ""), "data-l": lab }, s ? h("div", { class: "cb" }, h("i", { style: `width:${Math.round(56 * (x[key] || 0) / mx)}px` }), f(x[key])) : f(x[key])); };
+      const tb = h("table", { class: "cta" }, h("thead", {}, h("tr", {}, h("th", {}, "Cuenta"), ...["Respuestas", "Vistas c/u", "Likes c/u", "Likes", "Clics al perfil", "Seguidores ganados"].map((t) => h("th", { class: "n" }, t)), h("th", {}, "Mejor respuesta"))));
+      const body = h("tbody"); tb.append(body);
+      for (const x of filas) body.append(h("tr", {},
+        h("td", {}, h("a", { href: "https://x.com/" + x.a, target: "_blank", rel: "noopener" }, "@" + x.a), " ", h("span", { class: "fs" }, fmtK(x.seg) + " seg.")),
+        col("n", "Respuestas", fmt, x), col("vProm", "Vistas c/u", fmt, x), col("lProm", "Likes c/u", (v) => fmtD(v), x), col("l", "Likes", fmt, x), col("pc", "Clics al perfil", fmt, x), col("sg", "Seg. ganados", (v) => nul(v) ? "–" : fmtD(v, v % 1 ? 1 : 0), x),
+        h("td", { class: "best", "data-l": "Mejor respuesta" }, x.mejor ? h("a", { href: `https://x.com/${D.cuenta}/status/${x.mejor.id}`, target: "_blank", rel: "noopener", style: "font-weight:400;color:var(--s1)" }, `${fmt(x.mejor.l)} likes · ${fmt(x.mejor.v)} vistas →`) : "–")));
+      box.replaceChildren(h("div", { class: "scroll" }, tb), base.length > 12 ? h("div", { style: "text-align:center;margin-top:10px" }, (() => { const b = h("button", { class: "ib", style: "width:auto;padding:0 14px;font:inherit;font-size:13px;display:inline-grid" }, todas ? "Ver menos" : `Ver más cuentas (${Math.min(60, base.length)})`); b.onclick = () => { todas = !todas; pinta(); }; return b; })()) : null);
+    };
+    const grupo = (ops, get, set) => { const g = h("div", { class: "seg", role: "group" }); for (const [lab, val] of ops) { const b = h("button", { "aria-pressed": String(val === get()) }, lab); b.onclick = () => { set(val); [...g.children].forEach((x) => x.setAttribute("aria-pressed", String(x === b))); pinta(); }; g.append(b); } return g; };
+    c9.append(h("div", { class: "lab", style: "margin-bottom:6px" }, "Ordenar por"), grupo(Object.keys(ord).map((k) => [k, k]), () => orden, (v) => (orden = v)), grupo([["Todas las cuentas", false], ["Solo de 100 mil a 1 M", true]], () => solo, (v) => (solo = v)), box); pinta();
+  }
+  app.append(seccion("cuentas", "Cómo le fue con cada cuenta", "Sus respuestas agrupadas por la cuenta a la que respondió, desde el 1 de diciembre.", c9));
+
+  // ===== DISCIPLINA =====
+  const fd = [["Respuestas", "15–25", (n) => fmt(n.nR), (n) => n.nR >= 15 && n.nR <= 25], ["Posts propios", "2–3", (n) => fmt(n.nP), (n) => n.nP >= 2], ["A menos de 8 min de la anterior", "0", (n) => fmt(n.rapidas), (n) => n.rapidas === 0],
+    ["Minutos tras el trino original", "≤ 20", (n) => fmt(n.minO), (n) => !nul(n.minO) && n.minO <= 20], ["Debates calientes", "≥ 70 %", (n) => n.cal, (n) => parseInt(n.cal) >= 70], ["Reacciones cortas", "0", (n) => fmt(n.cortas), (n) => n.cortas === 0],
+    ["Mitad de las respuestas pasa de", "≥ 100 vistas", (n) => fmt(n.medR), (n) => n.medR >= 100], ["Tasa de acierto", "≥ 15 %", (n) => n.tasa, (n) => parseInt(n.tasa) >= 15]];
+  const cumple = hoyN.d ? fd.filter((f) => f[3](hoyN)).length : 0;
+  const tbD = h("table", {}, h("tr", {}, h("th", {}, "Regla"), h("th", { class: "n" }, "Meta"), h("th", { class: "n" }, "Hoy"), h("th", { class: "n" }, "Ayer")));
+  for (const [lab, meta, val, okf] of fd) tbD.append(h("tr", {}, h("td", {}, lab), h("td", { class: "n", style: "color:var(--ink2)" }, meta), ...[hoyN, ayerN].map((n) => h("td", { class: "n" }, n.d ? chk(okf(n), val(n)) : "–"))));
+  const cD = h("div", { class: "card" }, h("div", { class: "lab", style: "margin-bottom:8px" }, "Hoy (en curso) contra ayer", pill(cumple >= 6 ? "good" : cumple >= 4 ? "warn" : "crit", `Cumple ${cumple} de ${fd.length}`)), h("div", { class: "scroll" }, tbD));
+
+  // Todas las métricas por día
+  const cols = [["Seguidores netos", (n) => sgn(n.gan), (n) => n.gan >= 10], ["Seg./1.000 vistas", (n) => nul(n.s1k) ? "–" : fmtD(+n.s1k, 2), (n) => +n.s1k >= 1], ["Aciertos", (n) => fmt(n.aciertos), (n) => n.aciertos >= 3], ["Mediana vistas resp.", (n) => fmt(n.medR), (n) => n.medR >= 100],
+    ["Tasa de acierto", (n) => n.tasa, (n) => parseInt(n.tasa) >= 15], ["Mediana vistas post", (n) => fmt(n.medP), (n) => n.medP >= 300], ["Resp. recibidas/pub", (n) => fmtD(+n.rRec, 2)], ["Conversación /1.000", (n) => fmtD(+n.conv, 1)], ["Guardados /1.000", (n) => fmtD(+n.guard, 2)],
+    ["Min tras original", (n) => fmt(n.minO), (n) => !nul(n.minO) && n.minO <= 20], ["Respuestas", (n) => fmt(n.nR), (n) => n.nR >= 15 && n.nR <= 25], ["A <8 min", (n) => fmt(n.rapidas), (n) => n.rapidas === 0], ["Debates calientes", (n) => n.cal, (n) => parseInt(n.cal) >= 70],
+    ["Cortas", (n) => fmt(n.cortas), (n) => n.cortas === 0], ["Posts", (n) => fmt(n.nP)], ["Clic al perfil (resp.)", (n) => n.an ? n.cpR.replace(".", ",") : "–", (n) => n.cpRv >= 0.01], ["Clic al perfil (posts)", (n) => n.an ? n.cpP.replace(".", ",") : "–", (n) => n.cpPv >= 0.003]];
+  const tbT = h("table", { class: "dias" }, h("tr", {}, h("th", {}, "Día"), ...cols.map((c) => h("th", { class: "n" }, c[0]))));
+  for (const n of N.slice().reverse()) tbT.append(h("tr", {}, h("td", {}, n.d === D.hoy ? "Hoy" : `${dSem(n.d)} ${dCorta(n.d)}`), ...cols.map(([, val, okf]) => { const t = val(n); return h("td", { class: "n" }, okf && t !== "–" && t !== "-" ? chk(!!okf(n), t) : t === "-" ? "–" : t); })));
+  const cT = h("div", { class: "card", style: "margin-top:12px" }, h("details", {}, h("summary", {}, "Todas las métricas, día por día"), h("p", { class: "note" }, "✓ cumple la meta · ✕ no la cumple. Deslice hacia el lado para ver todas las columnas."), h("div", { class: "scroll" }, tbT)));
+  app.append(seccion("disciplina", "Disciplina", null, cD, cT));
+
+  app.append(h("div", { class: "foot" }, h("span", {}, "Seguidores por trino es una aproximación: X no dice qué trino trajo cada seguidor."), h("a", { href: API + "/limitacion", target: "_blank", rel: "noopener" }, "Semáforo completo"), h("a", { href: API + "/contador", target: "_blank", rel: "noopener" }, "Contador"), h("a", { href: API + "/panel", target: "_blank", rel: "noopener" }, "Todas las cifras en tabla")));
+
+  // Navegación por secciones
+  const secs = [["hoy", "Hoy"], ["meta", "La meta"], ["tendencia", "Tendencia"], ["plan", "Plan 7 días"], ["funciona", "Qué funciona"], ["trinos", "Trinos"], ["cuentas", "Cuentas"], ["disciplina", "Disciplina"]];
+  const nav = $("#nav"); nav.replaceChildren(...secs.map(([id, t], i) => h("a", { href: "#" + id, class: i ? "" : "on", "data-s": id }, t)));
+  if (render._io) render._io.disconnect();
+  render._io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { for (const a of nav.children) a.classList.toggle("on", a.dataset.s === e.target.id); const on = nav.querySelector(".on"); if (on) nav.scrollTo({ left: on.offsetLeft - 16, behavior: "smooth" }); } }, { rootMargin: "-25% 0px -70% 0px" });
+  secs.forEach(([id]) => { const s = document.getElementById(id); if (s) render._io.observe(s); });
+}
+
+async function cargar() {
+  const b = $("#btnAct"); b.classList.add("spin");
+  try {
+    let D;
+    if (window.__DATOS) D = window.__DATOS; else { const r = await fetch(API + "/panel.json", { cache: "no-store" }); D = await r.json(); }
+    if (D.error) throw new Error(D.error);
+    render(D); _cargada = Date.now();
+  } catch (e) {
+    if (!$("#hoy")) { $("#upd").textContent = "No se pudieron cargar los datos";
+      const btn = h("button", {}, "Reintentar"); btn.onclick = cargar;
+      $("#app").replaceChildren(h("section", {}, h("div", { class: "card err" }, h("div", { style: "font-weight:600" }, "No pude leer los datos del panel."), h("div", { class: "note" }, "Revise su conexión y vuelva a intentar. Mientras tanto puede ver ", h("a", { href: API + "/panel", style: "color:var(--s1)" }, "las cifras en tabla"), "."), btn))); }
+    else $("#upd").textContent = "No se pudo actualizar; se muestran los últimos datos";
+  }
+  b.classList.remove("spin");
+}
+// Tema claro/oscuro: sigue al sistema; el botón lo fija.
+const raiz = document.documentElement, guard = (() => { try { return localStorage.getItem("panel-tema"); } catch (e) { return null; } })();
+if (guard) raiz.dataset.theme = guard;
+$("#btnTema").onclick = () => { const oscuro = raiz.dataset.theme ? raiz.dataset.theme === "dark" : matchMedia("(prefers-color-scheme:dark)").matches; raiz.dataset.theme = oscuro ? "light" : "dark"; try { localStorage.setItem("panel-tema", raiz.dataset.theme); } catch (e) {} };
+$("#btnAct").onclick = cargar;
+// Se actualiza sola cada 15 min (si la pestaña está a la vista; si no, al volver a ella).
+let _cargada = Date.now();
+const _auto = () => { if (!document.hidden && Date.now() - _cargada >= 15 * 60000) cargar(); };
+setInterval(_auto, 60000); document.addEventListener("visibilitychange", _auto);
+cargar();
+</script>
+</body>
+</html>
