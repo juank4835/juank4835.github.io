@@ -608,6 +608,8 @@ function render(D) {
   columnas(c0, N.filter((n) => !nul(n.gan)).map((n) => ({ d: n.d, g: Math.max(0, n.gan) })), [{ key: "g", label: "Seguidores netos", color: "var(--s1)" }], { ref: { v: 10, label: "Meta" }, hoy: D.hoy });
   const c2 = h("div", { class: "card" }, h("h3", {}, "Vistas por día"), h("div", { class: "legend", style: "margin-top:4px" }, h("span", {}, h("span", { class: "sw", style: "background:var(--s1)" }), "Respuestas"), h("span", {}, h("span", { class: "sw", style: "background:var(--s2)" }), "Posts propios")));
   columnas(c2, D.dias.filter((d) => d.v !== undefined), [{ key: "vR", label: "Respuestas", color: "var(--s1)" }, { key: "vP", label: "Posts propios", color: "var(--s2)" }], { hoy: D.hoy });
+  const cLk = h("div", { class: "card" }, h("h3", {}, "Likes por día"), h("p", { class: "note" }, "Likes que llevan los trinos publicados cada día."));
+  columnas(cLk, D.dias.filter((d) => d.l !== undefined), [{ key: "l", label: "Likes", color: "var(--s1)" }], { enteros: true, hoy: D.hoy });
   const c3 = h("div", { class: "card" }, h("h3", {}, "Seguidores por cada 1.000 vistas"), h("p", { class: "note" }, "Qué tan bien convierte el alcance en seguidores."));
   columnas(c3, N.filter((n) => !nul(n.s1k)).map((n) => ({ d: n.d, s: +n.s1k })), [{ key: "s", label: "Seg./1.000 vistas", color: "var(--s1)" }], { ref: { v: 1, label: "Meta" }, fmtV: (v) => fmtD(v, 2), hoy: D.hoy });
   const c4 = h("div", { class: "card" }, h("h3", {}, "Aciertos por día"), h("p", { class: "note" }, "Respuestas que pasaron de 1.000 vistas."));
@@ -618,7 +620,7 @@ function render(D) {
   const NE = N.filter((n) => !nul(n.engRv)); let cE = null;
   if (NE.length) { cE = h("div", { class: "card" }, h("h3", {}, "Interacción por día"), h("p", { class: "note" }, "De cada 100 personas que ven sus respuestas, cuántas hacen algo: like, respuesta, clic. " + (NE.length < 3 ? "Se va llenando día a día." : "")));
     columnas(cE, NE.map((n) => ({ d: n.d, e: +(n.engRv * 100).toFixed(2) })), [{ key: "e", label: "Interacción", color: "var(--s1)" }], { fmtV: pctV, hoy: D.hoy }); }
-  app.append(seccion("tendencia", "Tendencia", "La columna más clara es hoy, que sigue en curso.", h("div", { class: "grid two" }, c0, c2, c3, c4, cP, cE)));
+  app.append(seccion("tendencia", "Tendencia", "La columna más clara es hoy, que sigue en curso.", h("div", { class: "grid two" }, c0, c2, cLk, c3, c4, cP, cE)));
 
   // ===== PLAN 7 DÍAS =====
   const plan = h("div", { class: "plan" });
