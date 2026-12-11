@@ -231,7 +231,7 @@ async function main() {
   const horas = Object.keys(D.seguidoresAhora).map(Number).sort((a, b) => a - b);
   const segAhora = horas.length ? D.seguidoresAhora[horas[horas.length - 1]] : (dias.filter((d) => d.seg).pop() || {}).seg;
   const segAyer = (dias.filter((d) => d.d < D.hoy && d.seg).pop() || {}).seg;
-  const ganHoy = hoyN.gan ?? (segAhora && segAyer ? segAhora - segAyer : null);
+  const ganHoy = segAhora && segAyer ? segAhora - segAyer : hoyN.gan ?? null;
   if (segAhora) { const t = dias.find((d) => d.d === D.hoy); if (t) t.seg = segAhora; else dias.push({ d: D.hoy, seg: segAhora }); }
 
   // Semáforo simple
