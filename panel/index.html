@@ -207,6 +207,9 @@ details.cap{margin-bottom:8px;padding:12px 16px}details.cap>summary{gap:10px}
 .capn{display:grid;gap:3px;min-width:0;flex:1}.capn b{font-size:14.5px}.capn small{font-weight:400;font-size:12.5px;color:var(--ink2)}.capbar{display:block;position:relative;height:8px;max-width:420px;margin-top:4px}.capbar>i{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;background:var(--axis)}.capbar>i.up{background:var(--s1)}.capbar>i.few{opacity:.4}.capbar>u{position:absolute;top:-3px;bottom:-3px;width:0;border-left:1.5px dashed var(--ink2)}
 .subt{padding:8px 0;border-top:1px solid var(--grid)}.subt.vac{padding:5px 0}.subh{font-size:13.5px;font-weight:600;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.subt.vac .subh{font-weight:400;color:var(--ink2)}.subh small{color:var(--ink3);font-weight:400}.subn{color:var(--ink3);font-variant-numeric:tabular-nums;font-weight:500}
 .ejc{background:var(--surface2);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:13px;line-height:1.5}.ejc p{margin:4px 0 0}.ejh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.ejr{color:var(--ink3);font-size:12px}.ejt{color:var(--ink2);font-weight:600}
+.tl{list-style:none;margin:6px 0 0;padding:0}.tl li{border-top:1px solid var(--grid)}.tl a{display:grid;gap:2px;padding:7px 0;color:inherit;text-decoration:none}.tl a:hover .tlt{color:var(--s1)}
+.tlt{font-size:13px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.tlm{font-size:12px;color:var(--ink2);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+details.tld{margin-top:8px}details.tld>summary{font-size:12.5px;font-weight:600;color:var(--ink2)}details.tld[open]>summary{margin-bottom:2px}
 .ejs{font-size:12.5px;color:var(--ink2);margin:-2px 0 10px;line-height:1.5}.ejs b{color:var(--ink);font-weight:600}
 details>summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;display:flex;justify-content:space-between;align-items:center}
 details>summary::-webkit-details-marker{display:none}
@@ -699,12 +702,19 @@ function render(D) {
     // Cómo se llama cada ejemplo en los datos y con qué palabra se reconoce en el catálogo
     const CLAVES = [[/taxista/i, /taxista/i], [/domiciliari/i, /domiciliario/i], [/jornaler/i, /jornaleros/i], [/ventana rota/i, /ventana rota|vidrio de la panader/i], [/primer trabajo/i, /primer trabajo/i], [/arriendo/i, /arriendo congelado/i], [/camioner/i, /camionero/i], [/soat/i, /SOAT/], [/contraband/i, /contrabandista/i], [/panader/i, /dos panader/i], [/falsific/i, /falsificador/i], [/pap[aá]s/i, /consejo de los pap/i], [/potrero/i, /potrero/i], [/buseta/i, /buseta/i], [/esmeralda/i, /esmeralda/i], [/l[aá]piz/i, /Yo, el l[aá]piz/i], [/pescador/i, /pescador que deja/i]];
     const usoDe = (it) => { const txt = [it.nom, it.co, it.cl].concat(it.ej || []).join(" "); const u = gE.filter((e) => CLAVES.some(([w, c]) => w.test(e.k) && c.test(txt))); if (!u.length) return null; const n = u.reduce((a, e) => a + e.n, 0); return { n, idx: u.reduce((a, e) => a + e.n * (e.v / aE.pv + e.l / aE.pl) / 2, 0) / n, sg: u.reduce((a, e) => a + (e.sgA || 0), 0) }; };
+    // Todos los trinos, cada uno con su capítulo (cap) y su ejemplo (ej)
+    const PUBS = (D.pubs || []).slice().sort((a, b) => (b.v || 0) - (a.v || 0));
+    const trinos = (ps, conEj) => h("ol", { class: "tl" }, ...ps.map((t) => h("li", {}, h("a", { href: `https://x.com/${D.cuenta}/status/${t.id}`, target: "_blank", rel: "noopener" },
+      h("span", { class: "tlt" }, t.tx || "(trino)"), h("span", { class: "tlm" }, [t.a ? "@" + t.a : "Post propio", t.d ? dCorta(t.d) : null, fmt(t.v) + " vistas", fmt(t.l) + " likes", t.sg ? fmtD(t.sg, t.sg % 1 ? 1 : 0) + " seg." : null].filter(Boolean).join(" · "), conEj && t.ej ? h("span", { class: "tag mas" }, t.ej) : null)))));
+    const plegado = (titulo, ps, conEj) => ps.length ? h("details", { class: "tld" }, h("summary", {}, `${titulo} (${ps.length})`), trinos(ps, conEj)) : null;
+    const pubsDe = (it) => { const txt = [it.nom, it.co, it.cl].concat(it.ej || []).join(" "); return PUBS.filter((t) => t.ej && CLAVES.some(([w, c]) => w.test(t.ej) && c.test(txt))); };
     const tarjeta = (it) => { const u = usoDe(it);
       return h("div", { class: "ejc", "data-q": [it.c, it.nom, it.co, it.cl].concat(it.ej || []).join(" ").toLowerCase() },
         h("div", { class: "ejh" }, h("b", {}, it.c), h("span", { class: "ejr" }, it.ref + (it.nuestra ? " · ubicación nuestra" : "")), u ? h("span", { class: "tag " + (u.idx >= 1 ? "mas" : "men") }, `Usado ${u.n} ${u.n === 1 ? "vez" : "veces"} · ${xf(u.idx)}`) : it.f === "propio" ? h("span", { class: "tag men" }, "Sin usar") : null),
         it.co ? h("p", {}, h("span", { class: "ejt" }, it.ok ? "Colombia (aprobado): " : "Colombia: "), it.co) : null,
         it.cl ? h("p", {}, h("span", { class: "ejt" }, "Clásico: "), it.cl) : null,
-        it.ej ? h("p", {}, h("span", { class: "ejt" }, it.f === "kaiser" ? "Kaiser: " : "Clásicos: "), it.ej.join(" · ")) : null); };
+        it.ej ? h("p", {}, h("span", { class: "ejt" }, it.f === "kaiser" ? "Kaiser: " : "Clásicos: "), it.ej.join(" · ")) : null,
+        plegado("Trinos donde lo usó", pubsDe(it), false)); };
     const maxI = Math.max(2, ...aT.filas.map((f) => f.idx)), cont = h("div", {}), partes = [...new Set(B.caps.map((c) => c.p))];
     for (const p of partes) {
       cont.append(h("div", { class: "parte" }, p));
@@ -715,12 +725,15 @@ function render(D) {
         for (const s of c.s) { const de = its.filter((x) => x.sec === s.id);
           cuerpo.append(h("div", { class: "subt" + (de.length ? "" : " vac") }, h("div", { class: "subh" }, h("span", { class: "subn" }, "§" + s.id), s.t, de.length ? null : h("small", {}, "sin ejemplo todavía")), ...de.map(tarjeta))); }
         if (sueltos.length) cuerpo.append(h("div", { class: "subt" }, h("div", { class: "subh" }, "Del capítulo en general"), ...sueltos.map(tarjeta)));
+        const pc = PUBS.filter((t) => t.cap && t.cap.startsWith(c.n + ". ")), tp = plegado("Todos los trinos de este capítulo", pc, true); if (tp) cuerpo.append(h("div", { class: "subt" }, tp));
         cont.append(h("details", { class: "card cap", "data-cap": c.n },
           h("summary", {}, h("span", { class: "capn" }, h("b", {}, c.n + ". " + c.t + (c.n === 16 ? " (Estado e impuestos)" : "")), h("small", {}, f ? `${fmt(f.n)} ${f.n === 1 ? "trino" : "trinos"} · ${xf(f.idx)}${nul(f.sgA) ? "" : " · " + fmtD(f.sgA, f.sgA % 1 ? 1 : 0) + " seg."}` : "sin trinos todavía", ` · ${its.length} ${its.length === 1 ? "concepto" : "conceptos"} con ejemplo${usados ? ", " + usados + " ya usados" : ""}`),
             f ? h("span", { class: "capbar" }, h("i", { class: (f.idx >= 1 ? "up" : "") + (f.n < 5 ? " few" : ""), style: `width:${(100 * f.idx / maxI).toFixed(1)}%` }), h("u", { style: `left:${(100 / maxI).toFixed(1)}%` })) : null)),
           cuerpo));
       }
     }
+    const sinCap = PUBS.filter((t) => !t.cap || /^Sin /.test(t.cap));
+    if (sinCap.length) { cont.append(h("div", { class: "parte" }, "Sin clasificar")); cont.append(h("details", { class: "card cap" }, h("summary", {}, h("span", { class: "capn" }, h("b", {}, "Sin capítulo claro"), h("small", {}, `${sinCap.length} trinos que no se parecen a ningún capítulo`))), trinos(sinCap, true))); }
     const busca = h("input", { type: "search", class: "busca", placeholder: "Buscar un concepto o un ejemplo (ej.: inflación, taxista, salario)", "aria-label": "Buscar en el banco de ejemplos" });
     const vacio = h("p", { class: "note", style: "display:none" }, "No hay nada con esa palabra.");
     busca.addEventListener("input", () => { const q = busca.value.trim().toLowerCase(); let hay = 0;
