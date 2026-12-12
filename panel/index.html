@@ -711,7 +711,11 @@ function render(D) {
     for (const t of D.pubs || []) { const m = ANGULOS_MANUAL[t.id]; if (m) { t.caps = m.map(capDe).filter(Boolean); t.cap = t.caps[0]; t.manual = true; } }
     const angs = (t) => (Array.isArray(t.caps) && t.caps.length ? t.caps : [t.cap, t.cap2]).filter((c) => c && !/^Sin /.test(c));
     const PUBS = (D.pubs || []).slice().sort((a, b) => (b.v || 0) - (a.v || 0));
-    const trinos = (ps, conEj) => h("ol", { class: "tl" }, ...ps.map((t) => h("li", {}, h("a", { href: `https://x.com/${D.cuenta}/status/${t.id}`, target: "_blank", rel: "noopener" },
+    // Orden de los trinos dentro de cada lista: más recientes (por id) o los que más seguidores trajeron
+    const idN = (x) => { try { return BigInt(x); } catch (e) { return 0n; } };
+    const CMP = { rec: (a, b) => (idN(b.id) > idN(a.id) ? 1 : idN(b.id) < idN(a.id) ? -1 : 0), seg: (a, b) => (b.sg || 0) - (a.sg || 0) || (b.v || 0) - (a.v || 0), vis: (a, b) => (b.v || 0) - (a.v || 0) };
+    let ordenT = "rec"; const cmpT = (a, b) => CMP[ordenT](a, b);
+    const trinos = (ps, conEj) => h("ol", { class: "tl" }, ...ps.slice().sort(cmpT).map((t) => h("li", { "data-id": t.id, "data-sg": t.sg || 0, "data-v": t.v || 0 }, h("a", { href: `https://x.com/${D.cuenta}/status/${t.id}`, target: "_blank", rel: "noopener" },
       h("span", { class: "tlt" }, t.tx || "(trino)"), h("span", { class: "tlm" }, [t.a ? "@" + t.a : "Post propio", t.d ? dCorta(t.d) : null, fmt(t.v) + " vistas", fmt(t.l) + " likes", t.sg ? fmtD(t.sg, t.sg % 1 ? 1 : 0) + " seg." : null].filter(Boolean).join(" · "), angs(t).length > 1 ? h("span", { class: "tag men" }, "Ángulos: " + angs(t).map((c) => capNom(c).replace(/ \(Estado e impuestos\)/, "")).join(" + ")) : null, conEj ? (t.ej ? h("span", { class: "tag mas" }, "Ejemplo: " + t.ej) : h("span", { class: "tag men" }, "Sin ejemplo del catálogo")) : null)))));
     const PV = PUBS.reduce((a, t) => a + (t.v || 0), 0) / (PUBS.length || 1) || 1, PL = PUBS.reduce((a, t) => a + (t.l || 0), 0) / (PUBS.length || 1) || 1;
     // Subtemas de un grupo de trinos: nombre, cuántos, rendimiento y ejemplos usados; al abrir, los trinos con su ejemplo
@@ -780,6 +784,9 @@ function render(D) {
     const vistas = h("div", { class: "seg", role: "group" }); let notaV = null;
     if (PUBS.length) { notaV = h("p", { class: "note", style: "display:none" }, "El mismo tema se puede responder desde varios capítulos: ese es el ángulo. Abra un tema para ver desde cuáles respondió y cuál le rindió más (\"Mejor ángulo\" pide al menos 3 trinos).");
       [["Por capítulo", cont], ["Por tema: desde qué ángulo respondí", cont2]].forEach(([lab, c], i) => { const b = h("button", { "aria-pressed": String(i === 0) }, lab); b.onclick = () => { [...vistas.children].forEach((x) => x.setAttribute("aria-pressed", String(x === b))); cont.style.display = c === cont ? "" : "none"; cont2.style.display = c === cont2 ? "" : "none"; notaV.style.display = c === cont2 ? "" : "none"; busca.style.display = c === cont ? "" : "none"; }; vistas.append(b); }); }
+    const ordenes = h("div", { class: "seg", role: "group", "aria-label": "Orden de los trinos", style: "margin-top:8px" });
+    if (PUBS.length) [["rec", "Trinos: más recientes"], ["seg", "Más seguidores"], ["vis", "Más vistas"]].forEach(([k, lab]) => { const b = h("button", { "aria-pressed": String(k === ordenT) }, lab); b.onclick = () => { ordenT = k; [...ordenes.children].forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      document.querySelectorAll("#libro ol.tl").forEach((ol) => { [...ol.children].map((li) => ({ li, id: li.dataset.id, sg: +li.dataset.sg, v: +li.dataset.v })).sort(cmpT).forEach((x) => ol.append(x.li)); }); }; ordenes.append(b); });
     const busca = h("input", { type: "search", class: "busca", placeholder: "Buscar un subtema, un trino o un ejemplo (ej.: inflación, taxista, salario)", "aria-label": "Buscar en el banco de ejemplos" });
     const vacio = h("p", { class: "note", style: "display:none" }, "No hay nada con esa palabra.");
     busca.addEventListener("input", () => { const q = busca.value.trim().toLowerCase(); let hay = 0;
@@ -789,7 +796,7 @@ function render(D) {
         const bc = d.querySelector("details.bco"); if (bc) bc.open = !!q;
         d.style.display = !q || n ? "" : "none"; if (q && n) d.open = true; if (!q) d.open = false; hay += n; });
       cont.querySelectorAll(".parte").forEach((x) => x.style.display = q ? "none" : ""); vacio.style.display = q && !hay ? "" : "none"; });
-    app.append(seccion("libro", "Temas del libro y banco de ejemplos", "Abra un capítulo para ver sus subtemas; abra un subtema para ver los trinos clasificados ahí y el ejemplo con que respondió cada uno. La barra y el × son el rendimiento frente a su promedio. Clasificación aproximada, por palabras clave.", PUBS.length ? vistas : null, notaV, busca, vacio, cont, cont2));
+    app.append(seccion("libro", "Temas del libro y banco de ejemplos", "Abra un capítulo para ver sus subtemas; abra un subtema para ver los trinos clasificados ahí y el ejemplo con que respondió cada uno. La barra y el × son el rendimiento frente a su promedio. Clasificación aproximada, por palabras clave.", PUBS.length ? vistas : null, PUBS.length ? ordenes : null, notaV, busca, vacio, cont, cont2));
   }
 
   // ===== TRINOS =====
