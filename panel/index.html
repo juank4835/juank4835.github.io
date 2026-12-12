@@ -812,12 +812,12 @@ function render(D) {
     const vacio = h("p", { class: "note", style: "display:none" }, "No hay nada con esa palabra.");
     // Buscador de trinos: por @cuenta, palabra del texto, enlace de X (el suyo o el del trino al que respondió), fecha, tema, capítulo o ejemplo
     const nrm = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    const pajar = new Map(PUBS.map((t) => [t, nrm([t.txc || t.tx, t.a ? "@" + t.a : "post propio", t.ej, t.sub, angs(t).join(" "), t.d, t.d ? dCorta(t.d) : "", t.id, t.tipo === "resp" ? "respuesta" : "post"].join(" · "))]));
+    const pajar = new Map(PUBS.map((t) => [t, nrm([t.txc || t.tx, t.a ? "@" + t.a : "post propio", t.ej, t.sub, angs(t).join(" "), t.d ? dCorta(t.d) : "", t.tipo === "resp" ? "respuesta" : "post"].join(" · "))]));
     const buscaT = h("input", { type: "search", class: "busca", placeholder: "Buscar un trino: @cuenta, palabra, enlace de X, fecha (12 dic), tema o ejemplo", "aria-label": "Buscar un trino" }), resT = h("div", { style: "display:none;margin-bottom:12px" });
     buscaT.addEventListener("input", () => { const raw = buscaT.value.trim(); resT.replaceChildren(); if (raw.length < 2) { resT.style.display = "none"; return; }
       const mId = raw.match(/status\/(\d+)/), mU = raw.match(/(?:x|twitter)\.com\/([A-Za-z0-9_]+)/); let r;
       if (mId) { r = PUBS.filter((t) => t.id === mId[1]); if (!r.length && mU) r = PUBS.filter((t) => (t.a || "").toLowerCase() === mU[1].toLowerCase()); }
-      else { const ps = nrm(raw).split(/\s+/).filter(Boolean); r = PUBS.filter((t) => ps.every((w) => pajar.get(t).includes(w))); }
+      else { const fr = nrm(raw).replace(/\s+/g, " "), ps = fr.split(" ").filter(Boolean); r = /^\d{15,}$/.test(fr) ? PUBS.filter((t) => t.id === fr) : PUBS.filter((t) => pajar.get(t).includes(fr)); if (!r.length) r = PUBS.filter((t) => ps.every((w) => pajar.get(t).includes(w))); }
       resT.style.display = ""; const tope = 40;
       resT.append(h("div", { class: "card" }, h("h3", {}, r.length ? `${r.length} ${r.length === 1 ? "trino encontrado" : "trinos encontrados"}` : "Ningún trino con esa búsqueda"),
         r.length ? trinos(r.slice().sort(cmpT).slice(0, tope), true) : h("p", { class: "note" }, mId ? "Ese enlace no es de un trino suyo registrado desde el 1-dic, ni de una cuenta a la que haya respondido." : "Pruebe con otra palabra, con la @cuenta o con la fecha (ej.: 12 dic)."),
