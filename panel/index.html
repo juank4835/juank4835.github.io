@@ -323,8 +323,8 @@ function cazadorCard(C, cuenta) {
   const prox = HRED.find((x) => x > hB), enHora = HRED.includes(hB), red = C.red || {};
   const horario = h("div", { class: "czh" }, h("b", {}, "Cuándo corre"),
     h("span", {}, "Sus cuentas vigiladas: cada 8 minutos, todo el día."),
-    h("span", {}, "Toda la red: una búsqueda por hora, a las ", h("b", {}, "6, 7 y 8 a. m."), " · ", h("b", {}, "11 a. m., 12 m. y 1 p. m."), " · ", h("b", {}, "5, 6, 7 y 8 p. m."), red.on === false ? " (hoy está apagada)." : "."),
-    red.on === false ? null : h("span", {}, enHora ? "Ahora está en hora de búsqueda: revise en unos minutos." : prox ? `Próxima búsqueda en la red: a las ${h12(prox)}.` : "Por hoy ya no hay más búsquedas en la red; la siguiente es mañana a las 6 a. m.", nul(red.hoy) ? "" : ` Lleva ${red.hoy} de ${red.tope || 100} trinos leídos hoy.`),
+    h("span", {}, "Toda la red: una búsqueda por hora, a las ", h("b", {}, "6, 7 y 8 a. m."), " · ", h("b", {}, "11 a. m., 12 m. y 1 p. m."), " · ", h("b", {}, "5, 6, 7 y 8 p. m."), red.on === false ? " (hoy está apagada)." : ""),
+    red.on === false ? null : h("span", {}, enHora ? "Ahora está en hora de búsqueda: revise en unos minutos." : prox ? `Próxima búsqueda en la red: a las ${h12(prox)}` : "Por hoy ya no hay más búsquedas en la red; la siguiente es mañana a las 6 a. m.", nul(red.hoy) ? "" : ` Lleva ${red.hoy} de ${red.tope || 100} trinos leídos hoy.`),
     h("span", {}, "Mejor momento para contestar: entre 15 minutos y 3 horas después de publicado el trino. Entre a mirar unos 10 minutos después de cada hora de búsqueda."));
   return h("div", { class: "card hor caz" },
     h("div", { class: "lab" }, "Cazador: a qué responder ahora", h("span", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end" }, fu ? pill("good", fu === 1 ? "1 vale la pena" : fu + " valen la pena") : pill("neu", "Nada fuerte ahora"), act)),
