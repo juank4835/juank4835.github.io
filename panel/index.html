@@ -201,6 +201,7 @@ tr:last-child td{border-bottom:0}
 .dias th:first-child,.dias td:first-child{position:sticky;left:0;background:var(--surface);z-index:1;white-space:nowrap;font-weight:600}
 .dias td{white-space:nowrap}
 .dias .c{display:inline-flex;align-items:center;gap:6px}
+.ejs{font-size:12.5px;color:var(--ink2);margin:-2px 0 10px;line-height:1.5}.ejs b{color:var(--ink);font-weight:600}
 details>summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;display:flex;justify-content:space-between;align-items:center}
 details>summary::-webkit-details-marker{display:none}
 details>summary::after{content:"Mostrar";font-size:12.5px;font-weight:500;color:var(--ink2);border:1px solid var(--ring);padding:4px 10px;border-radius:999px}
@@ -642,9 +643,12 @@ function render(D) {
   app.append(seccion("plan", "Plan de 7 días", "Cada día: 15 a 25 respuestas espaciadas 8 min o más, y 2 a 3 posts propios.", plan));
 
   // ===== QUÉ FUNCIONA =====
-  const dims = [["Tema", "Por tema", "Hable de"], ["Cuenta", "Por tamaño de la cuenta a la que respondió", "Responda a cuentas de"], ["Momento", "Por rapidez (minutos tras el trino original)", "Responda"], ["Hora", "Por hora del día", "Publique de"], ["Subtema", "Por subtema", ""], ["Capítulo del libro", "Por capítulo del libro", ""], ["Ejemplo usado", "Por ejemplo", ""], ["Capítulo y ejemplo", "Por capítulo y ejemplo", ""], ["Formato de sus posts", "Por formato (posts)", ""], ["Formato de sus respuestas", "Por formato (respuestas)", ""]];
+  const hayCap = ((D.grupos || {})["Por capítulo del libro"] || []).some((f) => f.n > 0);
+  const dims = [hayCap ? ["Tema", "Por capítulo del libro", "Hable de"] : ["Tema", "Por tema", "Hable de"], ["Cuenta", "Por tamaño de la cuenta a la que respondió", "Responda a cuentas de"], ["Momento", "Por rapidez (minutos tras el trino original)", "Responda"], ["Hora", "Por hora del día", "Publique de"], ["Ejemplo usado", "Por ejemplo", ""], ["Formato de sus posts", "Por formato (posts)", ""], ["Formato de sus respuestas", "Por formato (respuestas)", ""]].concat(hayCap ? [["Temas por palabra clave", "Por tema", ""], ["Subtema", "Por subtema", ""]] : []);
+  const SEC = ["Temas por palabra clave", "Subtema"], capNom = (k) => k.replace(/^16\. Violencia/, "16. Violencia (Estado e impuestos)");
+  const CYE = ((D.grupos || {})["Por capítulo y ejemplo"] || []).filter((f) => f.n > 0);
   const FMT = { texto: "Solo texto", imagen: "Con imagen", video: "Con video o gif", cita: "Cita de otro trino", hilo: "Hilos y respuestas a sí mismo", largo: "Texto largo" };
-  const nombre = (d, k) => d.startsWith("Formato") ? FMT[k] || k : d.startsWith("Capítulo") ? k.replace(/^16\. Violencia/, "16. Violencia (Estado e impuestos)") : k === "Otro" ? "temas sueltos" : d === "Cuenta" ? k + " seguidores" : d === "Momento" ? k + " después" : k;
+  const nombre = (d, k) => d.startsWith("Formato") ? FMT[k] || k : d === "Tema" && hayCap ? capNom(k) : k === "Otro" ? "temas sueltos" : d === "Cuenta" ? k + " seguidores" : d === "Momento" ? k + " después" : k;
   const xf = (v) => "×" + fmtD(v, 1);
   const an = dims.map(([d, key, verbo]) => {
     const g = ((D.grupos || {})[key] || []).filter((f) => f.n > 0), NN = g.reduce((a, f) => a + f.n, 0) || 1;
@@ -652,16 +656,16 @@ function render(D) {
     const filas = g.map((f) => ({ ...f, iv: f.v / pv, il: f.l / pl, idx: d === "Hora" ? f.v / pv : (f.v / pv + f.l / pl) / 2 })), ok = filas.filter((f) => f.n >= 5 && !/^Sin (ejemplo|capítulo)/.test(f.k)).sort((a, b) => b.idx - a.idx);
     // Solo se recomienda un grupo que gane en vistas y también en likes (así un par de trinos con muchos likes no inflan el resultado). La hora se mide solo por vistas.
     const firmes = ok.filter((f) => d === "Hora" ? f.iv >= 1 : f.iv >= 1 && f.il >= 1);
-    return { d, verbo, filas, best: firmes[0] || ok[0], worst: ok.length > 1 ? ok[ok.length - 1] : null };
+    return { d, verbo, filas, pv, pl, best: firmes[0] || ok[0], worst: ok.length > 1 ? ok[ok.length - 1] : null };
   });
-  const fr = an.filter((a) => a.best && a.verbo).map((a) => a.verbo.toLowerCase() + " " + nombre(a.d, a.best.k));
-  const gq = h("div", { class: "grid two" });
+  const fr = an.filter((a) => a.best && a.verbo).map((a) => a.verbo.toLowerCase() + " " + (a.d === "Tema" && hayCap ? a.best.k.replace(/^(\d+)\. (.*)$/, (m, n, t) => t.toLowerCase() + " (capítulo " + n + ")") : nombre(a.d, a.best.k)));
+  const gq = h("div", { class: "grid two" }), gSec = h("div", { class: "grid two" });
   for (const a of an) {
     if (!a.filas.length) continue;
-    const filas = a.filas.slice(); if (a.d === "Tema" || a.d === "Subtema" || a.d === "Ejemplo usado" || a.d === "Capítulo y ejemplo") filas.sort((x, y) => /^Sin ejemplo/.test(x.k) - /^Sin ejemplo/.test(y.k) || y.idx - x.idx);
+    const filas = a.filas.slice(); if (a.d === "Tema" || SEC.includes(a.d) || a.d === "Ejemplo usado") filas.sort((x, y) => /^Sin (ejemplo|capítulo)/.test(x.k) - /^Sin (ejemplo|capítulo)/.test(y.k) || y.idx - x.idx);
     const max = Math.max(2, ...filas.map((f) => f.idx)), nMin = a.best && a.worst ? Math.min(a.best.n, a.worst.n) : 0;
     const c = h("div", { class: "card dim" }, h("div", { class: "hd" }, h("h3", {}, a.d), h("span", { class: "pill neu", title: "Según cuántas publicaciones hay en los grupos comparados" }, "Confianza " + (nMin >= 20 ? "alta" : nMin >= 10 ? "media" : "baja"))));
-    const NOTAS = { "Subtema": "Clasificación aproximada, por palabras clave.", "Capítulo del libro": "A qué capítulo de Principios de Economía se parece más cada trino. Aproximado, por palabras clave.", "Ejemplo usado": "Ejemplos de su catálogo reconocidos en el texto, y el tema donde más los usó.", "Capítulo y ejemplo": "Qué ejemplo le funcionó mejor en cada capítulo. Con pocos trinos por fila, tómelo como pista." };
+    const NOTAS = { "Subtema": "Clasificación aproximada, por palabras clave.", "Temas por palabra clave": "La clasificación anterior, por palabras clave.", "Tema": hayCap ? "Cada tema es un capítulo de Principios de Economía: el que más se parece al trino (aproximado, por palabras clave). Debajo de cada uno, los ejemplos de su catálogo que usó ahí." : null, "Ejemplo usado": "Ejemplos de su catálogo reconocidos en el texto, y el tema donde más los usó." };
     if (NOTAS[a.d]) c.append(h("p", { class: "note", style: "margin:0 0 8px" }, NOTAS[a.d]));
     for (const f of filas) {
       const row = h("div", { class: "grow", tabindex: 0 },
@@ -671,11 +675,14 @@ function render(D) {
       const tf = (ev) => showTip(ev, nombre(a.d, f.k), [[null, "Publicaciones", fmt(f.n)], [null, "Vistas c/u", fmt(f.v) + " (" + xf(f.iv) + ")"], [null, "Likes c/u", fmtD(f.l) + " (" + xf(f.il) + ")"], [null, "Seguidores ganados", nul(f.sgA) ? "–" : fmtD(f.sgA)]]);
       row.addEventListener("pointermove", tf); row.addEventListener("pointerleave", hideTip);
       c.append(row);
+      if (a.d === "Tema" && hayCap) { const ejs = CYE.filter((e) => e.cap === f.k || (!e.cap && e.k.startsWith(f.k + " · "))).map((e) => ({ ...e, nom: e.ej || e.k.split(" · ").slice(1).join(" · "), idx: (e.v / a.pv + e.l / a.pl) / 2 })).sort((x, y) => y.idx - x.idx);
+        if (ejs.length) c.append(h("div", { class: "ejs" }, h("span", {}, "Ejemplos: "), ...ejs.map((e, i) => h("span", { class: e.idx >= 1 ? "up" : "" }, (i ? " · " : "") + e.nom + " ", h("b", {}, xf(e.idx)), " (" + e.n + ")")))); }
     }
-    gq.append(c);
+    (SEC.includes(a.d) ? gSec : gq).append(c);
   }
   app.append(seccion("funciona", "Qué hacer para crecer", "×1,0 es su promedio; ×2,0 rinde el doble (mezcla vistas y likes; la hora, solo vistas).",
     fr.length ? h("div", { class: "formula", style: "margin-bottom:12px" }, h("div", { class: "k" }, "Su fórmula ganadora"), h("div", { class: "t" }, fr.join(" · ").replace(/^./, (c) => c.toUpperCase()))) : null, gq,
+    gSec.children.length ? h("details", { class: "card", style: "margin-top:12px" }, h("summary", {}, "Otras formas de ver los temas"), gSec) : null,
     h("p", { class: "note", style: "margin:10px 2px 0" }, "Azul: por encima de su promedio (la raya punteada). Gris: por debajo. Barras claras: menos de 5 publicaciones, todavía no es confiable. Entre paréntesis, cuántas publicaciones hay; a la derecha, los seguidores que le trajo cada grupo (seg.). Datos desde el 1 de diciembre.")));
 
   // ===== TRINOS =====
