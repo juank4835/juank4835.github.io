@@ -642,7 +642,7 @@ function render(D) {
   app.append(seccion("plan", "Plan de 7 días", "Cada día: 15 a 25 respuestas espaciadas 8 min o más, y 2 a 3 posts propios.", plan));
 
   // ===== QUÉ FUNCIONA =====
-  const dims = [["Tema", "Por tema", "Hable de"], ["Cuenta", "Por tamaño de la cuenta a la que respondió", "Responda a cuentas de"], ["Momento", "Por rapidez (minutos tras el trino original)", "Responda"], ["Hora", "Por hora del día", "Publique de"], ["Formato de sus posts", "Por formato (posts)", ""], ["Formato de sus respuestas", "Por formato (respuestas)", ""]];
+  const dims = [["Tema", "Por tema", "Hable de"], ["Cuenta", "Por tamaño de la cuenta a la que respondió", "Responda a cuentas de"], ["Momento", "Por rapidez (minutos tras el trino original)", "Responda"], ["Hora", "Por hora del día", "Publique de"], ["Subtema", "Por subtema", ""], ["Ejemplo usado", "Por ejemplo", ""], ["Formato de sus posts", "Por formato (posts)", ""], ["Formato de sus respuestas", "Por formato (respuestas)", ""]];
   const FMT = { texto: "Solo texto", imagen: "Con imagen", video: "Con video o gif", cita: "Cita de otro trino", hilo: "Hilos y respuestas a sí mismo", largo: "Texto largo" };
   const nombre = (d, k) => d.startsWith("Formato") ? FMT[k] || k : k === "Otro" ? "temas sueltos" : d === "Cuenta" ? k + " seguidores" : d === "Momento" ? k + " después" : k;
   const xf = (v) => "×" + fmtD(v, 1);
@@ -658,12 +658,12 @@ function render(D) {
   const gq = h("div", { class: "grid two" });
   for (const a of an) {
     if (!a.filas.length) continue;
-    const filas = a.filas.slice(); if (a.d === "Tema") filas.sort((x, y) => y.idx - x.idx);
+    const filas = a.filas.slice(); if (a.d === "Tema" || a.d === "Subtema" || a.d === "Ejemplo usado") filas.sort((x, y) => y.idx - x.idx);
     const max = Math.max(2, ...filas.map((f) => f.idx)), nMin = a.best && a.worst ? Math.min(a.best.n, a.worst.n) : 0;
     const c = h("div", { class: "card dim" }, h("div", { class: "hd" }, h("h3", {}, a.d), h("span", { class: "pill neu", title: "Según cuántas publicaciones hay en los grupos comparados" }, "Confianza " + (nMin >= 20 ? "alta" : nMin >= 10 ? "media" : "baja"))));
     for (const f of filas) {
       const row = h("div", { class: "grow", tabindex: 0 },
-        h("div", { class: "gk" }, nombre(a.d, f.k), " ", h("small", {}, "(" + f.n + ")"), a.best === f ? h("span", { class: "tag mas" }, "Haga más") : a.worst === f ? h("span", { class: "tag men" }, "Evite") : null, nul(f.sgA) ? null : h("span", { class: "gs" }, h("b", {}, fmtD(f.sgA, f.sgA % 1 ? 1 : 0)), " seg.")),
+        h("div", { class: "gk" }, nombre(a.d, f.k), a.d === "Ejemplo usado" && f.tema ? h("small", {}, " · " + f.tema) : null, " ", h("small", {}, "(" + f.n + ")"), a.best === f ? h("span", { class: "tag mas" }, "Haga más") : a.worst === f ? h("span", { class: "tag men" }, "Evite") : null, nul(f.sgA) ? null : h("span", { class: "gs" }, h("b", {}, fmtD(f.sgA, f.sgA % 1 ? 1 : 0)), " seg.")),
         h("div", { class: "gt" }, h("i", { class: (f.idx >= 1 ? "up" : "") + (f.n < 5 ? " few" : ""), style: `width:${(100 * f.idx / max).toFixed(1)}%` }), h("u", { style: `left:${(100 / max).toFixed(1)}%` })),
         h("div", { class: "gv" }, xf(f.idx)));
       const tf = (ev) => showTip(ev, nombre(a.d, f.k), [[null, "Publicaciones", fmt(f.n)], [null, "Vistas c/u", fmt(f.v) + " (" + xf(f.iv) + ")"], [null, "Likes c/u", fmtD(f.l) + " (" + xf(f.il) + ")"], [null, "Seguidores ganados", nul(f.sgA) ? "–" : fmtD(f.sgA)]]);
