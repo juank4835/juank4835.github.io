@@ -810,6 +810,18 @@ function render(D) {
       document.querySelectorAll("#libro ol.tl").forEach((ol) => { [...ol.children].map((li) => ({ li, id: li.dataset.id, sg: +li.dataset.sg, v: +li.dataset.v })).sort(cmpT).forEach((x) => ol.append(x.li)); }); }; ordenes.append(b); });
     const busca = h("input", { type: "search", class: "busca", placeholder: "Buscar un subtema, un trino o un ejemplo (ej.: inflación, taxista, salario)", "aria-label": "Buscar en el banco de ejemplos" });
     const vacio = h("p", { class: "note", style: "display:none" }, "No hay nada con esa palabra.");
+    // Buscador de trinos: por @cuenta, palabra del texto, enlace de X (el suyo o el del trino al que respondió), fecha, tema, capítulo o ejemplo
+    const nrm = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const pajar = new Map(PUBS.map((t) => [t, nrm([t.txc || t.tx, t.a ? "@" + t.a : "post propio", t.ej, t.sub, angs(t).join(" "), t.d, t.d ? dCorta(t.d) : "", t.id, t.tipo === "resp" ? "respuesta" : "post"].join(" · "))]));
+    const buscaT = h("input", { type: "search", class: "busca", placeholder: "Buscar un trino: @cuenta, palabra, enlace de X, fecha (12 dic), tema o ejemplo", "aria-label": "Buscar un trino" }), resT = h("div", { style: "display:none;margin-bottom:12px" });
+    buscaT.addEventListener("input", () => { const raw = buscaT.value.trim(); resT.replaceChildren(); if (raw.length < 2) { resT.style.display = "none"; return; }
+      const mId = raw.match(/status\/(\d+)/), mU = raw.match(/(?:x|twitter)\.com\/([A-Za-z0-9_]+)/); let r;
+      if (mId) { r = PUBS.filter((t) => t.id === mId[1]); if (!r.length && mU) r = PUBS.filter((t) => (t.a || "").toLowerCase() === mU[1].toLowerCase()); }
+      else { const ps = nrm(raw).split(/\s+/).filter(Boolean); r = PUBS.filter((t) => ps.every((w) => pajar.get(t).includes(w))); }
+      resT.style.display = ""; const tope = 40;
+      resT.append(h("div", { class: "card" }, h("h3", {}, r.length ? `${r.length} ${r.length === 1 ? "trino encontrado" : "trinos encontrados"}` : "Ningún trino con esa búsqueda"),
+        r.length ? trinos(r.slice().sort(cmpT).slice(0, tope), true) : h("p", { class: "note" }, mId ? "Ese enlace no es de un trino suyo registrado desde el 1-dic, ni de una cuenta a la que haya respondido." : "Pruebe con otra palabra, con la @cuenta o con la fecha (ej.: 12 dic)."),
+        r.length > tope ? h("p", { class: "note" }, `Se muestran ${tope}. Afine la búsqueda para ver menos.`) : null)); });
     busca.addEventListener("input", () => { const q = busca.value.trim().toLowerCase(); let hay = 0;
       cont.querySelectorAll("details.cap").forEach((d) => { let n = 0; d.querySelectorAll(".ejc").forEach((e) => { const ok = !q || e.dataset.q.includes(q); e.style.display = ok ? "" : "none"; if (ok) n++; });
         d.querySelectorAll(".subt").forEach((t) => { t.style.display = !q || [...t.querySelectorAll(".ejc")].some((e) => e.style.display !== "none") ? "" : "none"; });
@@ -817,7 +829,7 @@ function render(D) {
         const bc = d.querySelector("details.bco"); if (bc) bc.open = !!q;
         d.style.display = !q || n ? "" : "none"; if (q && n) d.open = true; if (!q) d.open = false; hay += n; });
       cont.querySelectorAll(".parte").forEach((x) => x.style.display = q ? "none" : ""); vacio.style.display = q && !hay ? "" : "none"; });
-    app.append(seccion("libro", "Temas del libro y banco de ejemplos", "Abra un capítulo para ver sus subtemas; abra un subtema para ver los trinos clasificados ahí y el ejemplo con que respondió cada uno. La barra y el × son el rendimiento frente a su promedio. Clasificación aproximada, por palabras clave.", PUBS.length ? vistas : null, PUBS.length ? ordenes : null, notaV, busca, vacio, cont, cont2));
+    app.append(seccion("libro", "Temas del libro y banco de ejemplos", "Abra un capítulo para ver sus subtemas; abra un subtema para ver los trinos clasificados ahí y el ejemplo con que respondió cada uno. La barra y el × son el rendimiento frente a su promedio. Clasificación aproximada, por palabras clave.", PUBS.length ? buscaT : null, PUBS.length ? resT : null, PUBS.length ? vistas : null, PUBS.length ? ordenes : null, notaV, busca, vacio, cont, cont2));
   }
 
   // ===== TRINOS =====
