@@ -201,6 +201,12 @@ tr:last-child td{border-bottom:0}
 .dias th:first-child,.dias td:first-child{position:sticky;left:0;background:var(--surface);z-index:1;white-space:nowrap;font-weight:600}
 .dias td{white-space:nowrap}
 .dias .c{display:inline-flex;align-items:center;gap:6px}
+.busca{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:10px 14px;border-radius:12px;border:1px solid var(--ring);background:var(--surface);color:var(--ink);margin-bottom:10px}
+.parte{font-size:12px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;margin:16px 2px 6px}
+details.cap{margin-bottom:8px;padding:12px 16px}details.cap>summary{gap:10px}
+.capn{display:grid;gap:3px;min-width:0;flex:1}.capn b{font-size:14.5px}.capn small{font-weight:400;font-size:12.5px;color:var(--ink2)}.capbar{display:block;position:relative;height:8px;max-width:420px;margin-top:4px}.capbar>i{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;background:var(--axis)}.capbar>i.up{background:var(--s1)}.capbar>i.few{opacity:.4}.capbar>u{position:absolute;top:-3px;bottom:-3px;width:0;border-left:1.5px dashed var(--ink2)}
+.subt{padding:8px 0;border-top:1px solid var(--grid)}.subt.vac{padding:5px 0}.subh{font-size:13.5px;font-weight:600;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.subt.vac .subh{font-weight:400;color:var(--ink2)}.subh small{color:var(--ink3);font-weight:400}.subn{color:var(--ink3);font-variant-numeric:tabular-nums;font-weight:500}
+.ejc{background:var(--surface2);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:13px;line-height:1.5}.ejc p{margin:4px 0 0}.ejh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.ejr{color:var(--ink3);font-size:12px}.ejt{color:var(--ink2);font-weight:600}
 .ejs{font-size:12.5px;color:var(--ink2);margin:-2px 0 10px;line-height:1.5}.ejs b{color:var(--ink);font-weight:600}
 details>summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;display:flex;justify-content:space-between;align-items:center}
 details>summary::-webkit-details-marker{display:none}
@@ -261,6 +267,7 @@ details[open]>summary{margin-bottom:10px}
   <div class="wrap" id="app"><section><div class="grid"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></section></div>
   <div id="tip" role="tooltip"></div>
 </div>
+<script src="banco.js"></script>
 <script>
 const API = "https://alertas-x.juank4835-b06.workers.dev";
 const META = { fecha: "2026-12-07", seg: 173, metaFecha: "2027-02-28", metaSeg: 1000 };
@@ -685,6 +692,45 @@ function render(D) {
     gSec.children.length ? h("details", { class: "card", style: "margin-top:12px" }, h("summary", {}, "Otras formas de ver los temas"), gSec) : null,
     h("p", { class: "note", style: "margin:10px 2px 0" }, "Azul: por encima de su promedio (la raya punteada). Gris: por debajo. Barras claras: menos de 5 publicaciones, todavía no es confiable. Entre paréntesis, cuántas publicaciones hay; a la derecha, los seguidores que le trajo cada grupo (seg.). Datos desde el 1 de diciembre.")));
 
+  // ===== TEMAS DEL LIBRO: capítulos, subtemas (secciones) y banco de ejemplos =====
+  if (window.BANCO && hayCap) {
+    const B = window.BANCO, aT = an.find((a) => a.d === "Tema"), gE = ((D.grupos || {})["Por ejemplo"] || []).filter((f) => f.n > 0);
+    const aE = an.find((a) => a.d === "Ejemplo usado") || { pv: 1, pl: 1 };
+    // Cómo se llama cada ejemplo en los datos y con qué palabra se reconoce en el catálogo
+    const CLAVES = [[/taxista/i, /taxista/i], [/domiciliari/i, /domiciliario/i], [/jornaler/i, /jornaleros/i], [/ventana rota/i, /ventana rota|vidrio de la panader/i], [/primer trabajo/i, /primer trabajo/i], [/arriendo/i, /arriendo congelado/i], [/camioner/i, /camionero/i], [/soat/i, /SOAT/], [/contraband/i, /contrabandista/i], [/panader/i, /dos panader/i], [/falsific/i, /falsificador/i], [/pap[aá]s/i, /consejo de los pap/i], [/potrero/i, /potrero/i], [/buseta/i, /buseta/i], [/esmeralda/i, /esmeralda/i], [/l[aá]piz/i, /Yo, el l[aá]piz/i], [/pescador/i, /pescador que deja/i]];
+    const usoDe = (it) => { const txt = [it.nom, it.co, it.cl].concat(it.ej || []).join(" "); const u = gE.filter((e) => CLAVES.some(([w, c]) => w.test(e.k) && c.test(txt))); if (!u.length) return null; const n = u.reduce((a, e) => a + e.n, 0); return { n, idx: u.reduce((a, e) => a + e.n * (e.v / aE.pv + e.l / aE.pl) / 2, 0) / n, sg: u.reduce((a, e) => a + (e.sgA || 0), 0) }; };
+    const tarjeta = (it) => { const u = usoDe(it);
+      return h("div", { class: "ejc", "data-q": [it.c, it.nom, it.co, it.cl].concat(it.ej || []).join(" ").toLowerCase() },
+        h("div", { class: "ejh" }, h("b", {}, it.c), h("span", { class: "ejr" }, it.ref + (it.nuestra ? " · ubicación nuestra" : "")), u ? h("span", { class: "tag " + (u.idx >= 1 ? "mas" : "men") }, `Usado ${u.n} ${u.n === 1 ? "vez" : "veces"} · ${xf(u.idx)}`) : it.f === "propio" ? h("span", { class: "tag men" }, "Sin usar") : null),
+        it.co ? h("p", {}, h("span", { class: "ejt" }, it.ok ? "Colombia (aprobado): " : "Colombia: "), it.co) : null,
+        it.cl ? h("p", {}, h("span", { class: "ejt" }, "Clásico: "), it.cl) : null,
+        it.ej ? h("p", {}, h("span", { class: "ejt" }, it.f === "kaiser" ? "Kaiser: " : "Clásicos: "), it.ej.join(" · ")) : null); };
+    const maxI = Math.max(2, ...aT.filas.map((f) => f.idx)), cont = h("div", {}), partes = [...new Set(B.caps.map((c) => c.p))];
+    for (const p of partes) {
+      cont.append(h("div", { class: "parte" }, p));
+      for (const c of B.caps.filter((x) => x.p === p)) {
+        const f = aT.filas.find((x) => x.k.startsWith(c.n + ". ")), its = B.items.filter((x) => x.cap === c.n), usados = its.filter(usoDe).length;
+        const cuerpo = h("div", { class: "capb" });
+        const sueltos = its.filter((x) => !x.sec || !c.s.some((s) => s.id === x.sec));
+        for (const s of c.s) { const de = its.filter((x) => x.sec === s.id);
+          cuerpo.append(h("div", { class: "subt" + (de.length ? "" : " vac") }, h("div", { class: "subh" }, h("span", { class: "subn" }, "§" + s.id), s.t, de.length ? null : h("small", {}, "sin ejemplo todavía")), ...de.map(tarjeta))); }
+        if (sueltos.length) cuerpo.append(h("div", { class: "subt" }, h("div", { class: "subh" }, "Del capítulo en general"), ...sueltos.map(tarjeta)));
+        cont.append(h("details", { class: "card cap", "data-cap": c.n },
+          h("summary", {}, h("span", { class: "capn" }, h("b", {}, c.n + ". " + c.t + (c.n === 16 ? " (Estado e impuestos)" : "")), h("small", {}, f ? `${fmt(f.n)} ${f.n === 1 ? "trino" : "trinos"} · ${xf(f.idx)}${nul(f.sgA) ? "" : " · " + fmtD(f.sgA, f.sgA % 1 ? 1 : 0) + " seg."}` : "sin trinos todavía", ` · ${its.length} ${its.length === 1 ? "concepto" : "conceptos"} con ejemplo${usados ? ", " + usados + " ya usados" : ""}`),
+            f ? h("span", { class: "capbar" }, h("i", { class: (f.idx >= 1 ? "up" : "") + (f.n < 5 ? " few" : ""), style: `width:${(100 * f.idx / maxI).toFixed(1)}%` }), h("u", { style: `left:${(100 / maxI).toFixed(1)}%` })) : null)),
+          cuerpo));
+      }
+    }
+    const busca = h("input", { type: "search", class: "busca", placeholder: "Buscar un concepto o un ejemplo (ej.: inflación, taxista, salario)", "aria-label": "Buscar en el banco de ejemplos" });
+    const vacio = h("p", { class: "note", style: "display:none" }, "No hay nada con esa palabra.");
+    busca.addEventListener("input", () => { const q = busca.value.trim().toLowerCase(); let hay = 0;
+      cont.querySelectorAll("details.cap").forEach((d) => { let n = 0; d.querySelectorAll(".ejc").forEach((e) => { const ok = !q || e.dataset.q.includes(q); e.style.display = ok ? "" : "none"; if (ok) n++; });
+        d.querySelectorAll(".subt").forEach((t) => { t.style.display = !q || [...t.querySelectorAll(".ejc")].some((e) => e.style.display !== "none") ? "" : "none"; });
+        d.style.display = !q || n ? "" : "none"; if (q && n) d.open = true; if (!q) d.open = false; hay += n; });
+      cont.querySelectorAll(".parte").forEach((x) => x.style.display = q ? "none" : ""); vacio.style.display = q && !hay ? "" : "none"; });
+    app.append(seccion("libro", "Temas del libro y banco de ejemplos", "Cada capítulo de Principios de Economía, con sus subtemas y los ejemplos de su catálogo. La barra y el × son el rendimiento de sus trinos de ese capítulo (aproximado, por palabras clave).", busca, vacio, cont));
+  }
+
   // ===== TRINOS =====
   const lista = (items, valor, etiqueta, maxV) => { const ol = h("ol", { class: "tw" });
     items.forEach((t, i) => ol.append(h("li", {}, h("a", { href: `https://x.com/${D.cuenta}/status/${t.id}`, target: "_blank", rel: "noopener" },
@@ -747,7 +793,7 @@ function render(D) {
   app.append(h("div", { class: "foot" }, h("span", {}, "Seguidores por trino es una aproximación: X no dice qué trino trajo cada seguidor."), h("a", { href: API + "/limitacion", target: "_blank", rel: "noopener" }, "Semáforo completo"), h("a", { href: API + "/contador", target: "_blank", rel: "noopener" }, "Contador"), h("a", { href: API + "/panel", target: "_blank", rel: "noopener" }, "Todas las cifras en tabla")));
 
   // Navegación por secciones
-  const secs = [["hoy", "Hoy"], ["meta", "La meta"], ["tendencia", "Tendencia"], ["plan", "Plan 7 días"], ["funciona", "Qué funciona"], ["trinos", "Trinos"], ["cuentas", "Cuentas"], ["disciplina", "Disciplina"]];
+  const secs = [["hoy", "Hoy"], ["meta", "La meta"], ["tendencia", "Tendencia"], ["plan", "Plan 7 días"], ["funciona", "Qué funciona"], ["libro", "Temas del libro"], ["trinos", "Trinos"], ["cuentas", "Cuentas"], ["disciplina", "Disciplina"]];
   const nav = $("#nav"); nav.replaceChildren(...secs.map(([id, t], i) => { const a = h("a", { href: "#" + id, class: i ? "" : "on", "data-s": id }, t); a.addEventListener("click", () => { if (CERR.has(id)) plegar(id, false); }); return a; }));
   if (render._io) render._io.disconnect();
   render._io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { for (const a of nav.children) a.classList.toggle("on", a.dataset.s === e.target.id); const on = nav.querySelector(".on"); if (on) nav.scrollTo({ left: on.offsetLeft - 16, behavior: "smooth" }); } }, { rootMargin: "-25% 0px -70% 0px" });
