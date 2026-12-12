@@ -620,7 +620,13 @@ function render(D) {
   const NE = N.filter((n) => !nul(n.engRv)); let cE = null;
   if (NE.length) { cE = h("div", { class: "card" }, h("h3", {}, "Interacción por día"), h("p", { class: "note" }, "De cada 100 personas que ven sus respuestas, cuántas hacen algo: like, respuesta, clic. " + (NE.length < 3 ? "Se va llenando día a día." : "")));
     columnas(cE, NE.map((n) => ({ d: n.d, e: +(n.engRv * 100).toFixed(2) })), [{ key: "e", label: "Interacción", color: "var(--s1)" }], { fmtV: pctV, hoy: D.hoy }); }
-  app.append(seccion("tendencia", "Tendencia", "La columna más clara es hoy, que sigue en curso.", h("div", { class: "grid two" }, c0, c2, cLk, c3, c4, cP, cE)));
+  // Conversión del perfil: de cada 100 visitas al perfil, cuántas terminan en seguidor. Sirve para probar cambios de bio o de trino fijado.
+  const CAMBIOS_PERFIL = [["2026-12-08", "bio nueva"]];
+  const NC = N.map((n) => ({ d: n.d, pc: n.pc, gan: n.d === D.hoy ? ganHoy : n.gan })).filter((x) => x.pc > 0 && !nul(x.gan)).sort((a, b) => a.d < b.d ? -1 : 1); let cC = null;
+  if (NC.length) { const sem = NC.filter((x) => x.d > masDias(D.hoy, -7)), sp = sem.reduce((a, x) => a + x.pc, 0), sg = sem.reduce((a, x) => a + Math.max(0, x.gan), 0);
+    cC = h("div", { class: "card" }, h("h3", {}, "Conversión del perfil"), h("p", { class: "note" }, "De cada 100 personas que entran a su perfil, cuántas lo siguen. " + (sp ? `Últimos 7 días: ${fmt(sg)} seguidores de ${fmt(sp)} visitas (${pctV(100 * sg / sp)}). ` : "") + "Cambios del perfil anotados: " + CAMBIOS_PERFIL.map(([d, t]) => dCorta(d) + " " + t).join(", ") + ". Cuando cambie la bio o el trino fijado, compare los días de antes y después."));
+    columnas(cC, NC.map((x) => ({ d: x.d, c: +(100 * Math.max(0, x.gan) / x.pc).toFixed(1) })), [{ key: "c", label: "Conversión del perfil", color: "var(--s1)" }], { ref: { v: 15, label: "Meta" }, fmtV: pctV, hoy: D.hoy }); }
+  app.append(seccion("tendencia", "Tendencia", "La columna más clara es hoy, que sigue en curso.", h("div", { class: "grid two" }, c0, c2, cLk, c3, c4, cP, cC, cE)));
 
   // ===== PLAN 7 DÍAS =====
   const plan = h("div", { class: "plan" });
