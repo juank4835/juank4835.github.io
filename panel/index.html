@@ -747,7 +747,7 @@ function render(D) {
         if (PUBS.length) { const banco = h("details", { class: "tld bco" }, h("summary", {}, `Banco de ejemplos de este capítulo (${its.length})`), ...[...cuerpo.children]);
           cuerpo.append(h("div", { class: "subh", style: "margin:4px 0 2px" }, "Subtemas"), ...(pc.length ? subtemas(pc) : [h("p", { class: "note" }, "Todavía no tiene trinos en este capítulo.")]), banco); }
         cont.append(h("details", { class: "card cap", "data-cap": c.n },
-          h("summary", {}, h("span", { class: "capn" }, h("b", {}, c.n + ". " + c.t + (c.n === 16 ? " (Estado e impuestos)" : "")), h("small", {}, f ? `${fmt(f.n)} ${f.n === 1 ? "trino" : "trinos"} · ${xf(f.idx)}${nul(f.sgA) ? "" : " · " + fmtD(f.sgA, f.sgA % 1 ? 1 : 0) + " seg."}` : "sin trinos todavía", ` · ${its.length} ${its.length === 1 ? "concepto" : "conceptos"} con ejemplo${usados ? ", " + usados + " ya usados" : ""}`),
+          h("summary", {}, h("span", { class: "capn" }, h("b", {}, c.n + ". " + c.t + (c.n === 16 ? " (Estado e impuestos)" : "")), h("small", {}, f ? `${fmt(f.n)} ${f.n === 1 ? "trino" : "trinos"} · ${xf(f.idx)}${nul(f.sgA) ? "" : " · " + fmtD(f.sgA, f.sgA % 1 ? 1 : 0) + " seg."}` : pc.length ? `${pc.length} ${pc.length === 1 ? "trino lo usa" : "trinos lo usan"} como ángulo de apoyo` : "sin trinos todavía", ` · ${its.length} ${its.length === 1 ? "concepto" : "conceptos"} con ejemplo${usados ? ", " + usados + " ya usados" : ""}`),
             f ? h("span", { class: "capbar" }, h("i", { class: (f.idx >= 1 ? "up" : "") + (f.n < 5 ? " few" : ""), style: `width:${(100 * f.idx / maxI).toFixed(1)}%` }), h("u", { style: `left:${(100 / maxI).toFixed(1)}%` })) : null)),
           cuerpo));
       }
