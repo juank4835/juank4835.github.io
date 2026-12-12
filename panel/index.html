@@ -705,10 +705,14 @@ function render(D) {
     const usoDe = (it) => { const txt = [it.nom, it.co, it.cl].concat(it.ej || []).join(" "); const u = gE.filter((e) => CLAVES.some(([w, c]) => w.test(e.k) && c.test(txt))); if (!u.length) return null; const n = u.reduce((a, e) => a + e.n, 0); return { n, idx: u.reduce((a, e) => a + e.n * (e.v / aE.pv + e.l / aE.pl) / 2, 0) / n, sg: u.reduce((a, e) => a + (e.sgA || 0), 0) }; };
     // Todos los trinos, cada uno con su capítulo (cap) y su ejemplo (ej)
     // Ángulos de un trino: lista caps si existe; si no, principal + apoyo
+    // Ángulos declarados a mano al proponer la respuesta (id del trino → capítulos, el principal primero). Mandan sobre la clasificación automática.
+    const ANGULOS_MANUAL = { "2131758211929678205": [16, 6, 1, 17] };
+    const capDe = (n) => { const c = B.caps.find((x) => x.n === n); return c ? c.n + ". " + c.t : null; };
+    for (const t of D.pubs || []) { const m = ANGULOS_MANUAL[t.id]; if (m) { t.caps = m.map(capDe).filter(Boolean); t.cap = t.caps[0]; t.manual = true; } }
     const angs = (t) => (Array.isArray(t.caps) && t.caps.length ? t.caps : [t.cap, t.cap2]).filter((c) => c && !/^Sin /.test(c));
     const PUBS = (D.pubs || []).slice().sort((a, b) => (b.v || 0) - (a.v || 0));
     const trinos = (ps, conEj) => h("ol", { class: "tl" }, ...ps.map((t) => h("li", {}, h("a", { href: `https://x.com/${D.cuenta}/status/${t.id}`, target: "_blank", rel: "noopener" },
-      h("span", { class: "tlt" }, t.tx || "(trino)"), h("span", { class: "tlm" }, [t.a ? "@" + t.a : "Post propio", t.d ? dCorta(t.d) : null, fmt(t.v) + " vistas", fmt(t.l) + " likes", t.sg ? fmtD(t.sg, t.sg % 1 ? 1 : 0) + " seg." : null].filter(Boolean).join(" · "), angs(t).length > 1 ? h("span", { class: "tag men" }, "También: " + angs(t).slice(1).map(capNom).join(", ")) : null, conEj ? (t.ej ? h("span", { class: "tag mas" }, "Ejemplo: " + t.ej) : h("span", { class: "tag men" }, "Sin ejemplo del catálogo")) : null)))));
+      h("span", { class: "tlt" }, t.tx || "(trino)"), h("span", { class: "tlm" }, [t.a ? "@" + t.a : "Post propio", t.d ? dCorta(t.d) : null, fmt(t.v) + " vistas", fmt(t.l) + " likes", t.sg ? fmtD(t.sg, t.sg % 1 ? 1 : 0) + " seg." : null].filter(Boolean).join(" · "), angs(t).length > 1 ? h("span", { class: "tag men" }, "Ángulos: " + angs(t).map((c) => capNom(c).replace(/ \(Estado e impuestos\)/, "")).join(" + ")) : null, conEj ? (t.ej ? h("span", { class: "tag mas" }, "Ejemplo: " + t.ej) : h("span", { class: "tag men" }, "Sin ejemplo del catálogo")) : null)))));
     const PV = PUBS.reduce((a, t) => a + (t.v || 0), 0) / (PUBS.length || 1) || 1, PL = PUBS.reduce((a, t) => a + (t.l || 0), 0) / (PUBS.length || 1) || 1;
     // Subtemas de un grupo de trinos: nombre, cuántos, rendimiento y ejemplos usados; al abrir, los trinos con su ejemplo
     const subK = (t) => !t.sub || t.sub === "Otro" ? "Otros temas" : t.sub, capK = (t) => !t.cap || /^Sin /.test(t.cap) ? "Sin capítulo claro" : capNom(t.cap);
@@ -739,7 +743,7 @@ function render(D) {
         for (const s of c.s) { const de = its.filter((x) => x.sec === s.id);
           cuerpo.append(h("div", { class: "subt" + (de.length ? "" : " vac") }, h("div", { class: "subh" }, h("span", { class: "subn" }, "§" + s.id), s.t, de.length ? null : h("small", {}, "sin ejemplo todavía")), ...de.map(tarjeta))); }
         if (sueltos.length) cuerpo.append(h("div", { class: "subt" }, h("div", { class: "subh" }, "Del capítulo en general"), ...sueltos.map(tarjeta)));
-        const pc = PUBS.filter((t) => t.cap && t.cap.startsWith(c.n + ". "));
+        const pc = PUBS.filter((t) => angs(t).some((x) => x.startsWith(c.n + ". ")));
         if (PUBS.length) { const banco = h("details", { class: "tld bco" }, h("summary", {}, `Banco de ejemplos de este capítulo (${its.length})`), ...[...cuerpo.children]);
           cuerpo.append(h("div", { class: "subh", style: "margin:4px 0 2px" }, "Subtemas"), ...(pc.length ? subtemas(pc) : [h("p", { class: "note" }, "Todavía no tiene trinos en este capítulo.")]), banco); }
         cont.append(h("details", { class: "card cap", "data-cap": c.n },
