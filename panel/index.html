@@ -642,8 +642,9 @@ function render(D) {
   app.append(seccion("plan", "Plan de 7 días", "Cada día: 15 a 25 respuestas espaciadas 8 min o más, y 2 a 3 posts propios.", plan));
 
   // ===== QUÉ FUNCIONA =====
-  const dims = [["Tema", "Por tema", "Hable de"], ["Cuenta", "Por tamaño de la cuenta a la que respondió", "Responda a cuentas de"], ["Momento", "Por rapidez (minutos tras el trino original)", "Responda"], ["Hora", "Por hora del día", "Publique de"]];
-  const nombre = (d, k) => k === "Otro" ? "temas sueltos" : d === "Cuenta" ? k + " seguidores" : d === "Momento" ? k + " después" : k;
+  const dims = [["Tema", "Por tema", "Hable de"], ["Cuenta", "Por tamaño de la cuenta a la que respondió", "Responda a cuentas de"], ["Momento", "Por rapidez (minutos tras el trino original)", "Responda"], ["Hora", "Por hora del día", "Publique de"], ["Formato de sus posts", "Por formato (posts)", ""], ["Formato de sus respuestas", "Por formato (respuestas)", ""]];
+  const FMT = { texto: "Solo texto", imagen: "Con imagen", video: "Con video o gif", cita: "Cita de otro trino", hilo: "Hilo", largo: "Texto largo" };
+  const nombre = (d, k) => d.startsWith("Formato") ? FMT[k] || k : k === "Otro" ? "temas sueltos" : d === "Cuenta" ? k + " seguidores" : d === "Momento" ? k + " después" : k;
   const xf = (v) => "×" + fmtD(v, 1);
   const an = dims.map(([d, key, verbo]) => {
     const g = ((D.grupos || {})[key] || []).filter((f) => f.n > 0), NN = g.reduce((a, f) => a + f.n, 0) || 1;
@@ -653,7 +654,7 @@ function render(D) {
     const firmes = ok.filter((f) => d === "Hora" ? f.iv >= 1 : f.iv >= 1 && f.il >= 1);
     return { d, verbo, filas, best: firmes[0] || ok[0], worst: ok.length > 1 ? ok[ok.length - 1] : null };
   });
-  const fr = an.filter((a) => a.best).map((a) => a.verbo.toLowerCase() + " " + nombre(a.d, a.best.k));
+  const fr = an.filter((a) => a.best && a.verbo).map((a) => a.verbo.toLowerCase() + " " + nombre(a.d, a.best.k));
   const gq = h("div", { class: "grid two" });
   for (const a of an) {
     if (!a.filas.length) continue;
