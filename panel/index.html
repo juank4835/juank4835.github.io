@@ -643,7 +643,7 @@ function render(D) {
 
   // ===== QUÉ FUNCIONA =====
   const dims = [["Tema", "Por tema", "Hable de"], ["Cuenta", "Por tamaño de la cuenta a la que respondió", "Responda a cuentas de"], ["Momento", "Por rapidez (minutos tras el trino original)", "Responda"], ["Hora", "Por hora del día", "Publique de"], ["Formato de sus posts", "Por formato (posts)", ""], ["Formato de sus respuestas", "Por formato (respuestas)", ""]];
-  const FMT = { texto: "Solo texto", imagen: "Con imagen", video: "Con video o gif", cita: "Cita de otro trino", hilo: "Hilo", largo: "Texto largo" };
+  const FMT = { texto: "Solo texto", imagen: "Con imagen", video: "Con video o gif", cita: "Cita de otro trino", hilo: "Hilos y respuestas a sí mismo", largo: "Texto largo" };
   const nombre = (d, k) => d.startsWith("Formato") ? FMT[k] || k : k === "Otro" ? "temas sueltos" : d === "Cuenta" ? k + " seguidores" : d === "Momento" ? k + " después" : k;
   const xf = (v) => "×" + fmtD(v, 1);
   const an = dims.map(([d, key, verbo]) => {
