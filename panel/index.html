@@ -642,14 +642,14 @@ function render(D) {
   app.append(seccion("plan", "Plan de 7 días", "Cada día: 15 a 25 respuestas espaciadas 8 min o más, y 2 a 3 posts propios.", plan));
 
   // ===== QUÉ FUNCIONA =====
-  const dims = [["Tema", "Por tema", "Hable de"], ["Cuenta", "Por tamaño de la cuenta a la que respondió", "Responda a cuentas de"], ["Momento", "Por rapidez (minutos tras el trino original)", "Responda"], ["Hora", "Por hora del día", "Publique de"], ["Subtema", "Por subtema", ""], ["Ejemplo usado", "Por ejemplo", ""], ["Formato de sus posts", "Por formato (posts)", ""], ["Formato de sus respuestas", "Por formato (respuestas)", ""]];
+  const dims = [["Tema", "Por tema", "Hable de"], ["Cuenta", "Por tamaño de la cuenta a la que respondió", "Responda a cuentas de"], ["Momento", "Por rapidez (minutos tras el trino original)", "Responda"], ["Hora", "Por hora del día", "Publique de"], ["Subtema", "Por subtema", ""], ["Capítulo del libro", "Por capítulo del libro", ""], ["Ejemplo usado", "Por ejemplo", ""], ["Capítulo y ejemplo", "Por capítulo y ejemplo", ""], ["Formato de sus posts", "Por formato (posts)", ""], ["Formato de sus respuestas", "Por formato (respuestas)", ""]];
   const FMT = { texto: "Solo texto", imagen: "Con imagen", video: "Con video o gif", cita: "Cita de otro trino", hilo: "Hilos y respuestas a sí mismo", largo: "Texto largo" };
-  const nombre = (d, k) => d.startsWith("Formato") ? FMT[k] || k : k === "Otro" ? "temas sueltos" : d === "Cuenta" ? k + " seguidores" : d === "Momento" ? k + " después" : k;
+  const nombre = (d, k) => d.startsWith("Formato") ? FMT[k] || k : d.startsWith("Capítulo") ? k.replace(/^16\. Violencia/, "16. Violencia (Estado e impuestos)") : k === "Otro" ? "temas sueltos" : d === "Cuenta" ? k + " seguidores" : d === "Momento" ? k + " después" : k;
   const xf = (v) => "×" + fmtD(v, 1);
   const an = dims.map(([d, key, verbo]) => {
     const g = ((D.grupos || {})[key] || []).filter((f) => f.n > 0), NN = g.reduce((a, f) => a + f.n, 0) || 1;
     const pv = g.reduce((a, f) => a + f.v * f.n, 0) / NN || 1, pl = g.reduce((a, f) => a + f.l * f.n, 0) / NN || 1;
-    const filas = g.map((f) => ({ ...f, iv: f.v / pv, il: f.l / pl, idx: d === "Hora" ? f.v / pv : (f.v / pv + f.l / pl) / 2 })), ok = filas.filter((f) => f.n >= 5 && !/^Sin ejemplo/.test(f.k)).sort((a, b) => b.idx - a.idx);
+    const filas = g.map((f) => ({ ...f, iv: f.v / pv, il: f.l / pl, idx: d === "Hora" ? f.v / pv : (f.v / pv + f.l / pl) / 2 })), ok = filas.filter((f) => f.n >= 5 && !/^Sin (ejemplo|capítulo)/.test(f.k)).sort((a, b) => b.idx - a.idx);
     // Solo se recomienda un grupo que gane en vistas y también en likes (así un par de trinos con muchos likes no inflan el resultado). La hora se mide solo por vistas.
     const firmes = ok.filter((f) => d === "Hora" ? f.iv >= 1 : f.iv >= 1 && f.il >= 1);
     return { d, verbo, filas, best: firmes[0] || ok[0], worst: ok.length > 1 ? ok[ok.length - 1] : null };
@@ -658,9 +658,11 @@ function render(D) {
   const gq = h("div", { class: "grid two" });
   for (const a of an) {
     if (!a.filas.length) continue;
-    const filas = a.filas.slice(); if (a.d === "Tema" || a.d === "Subtema" || a.d === "Ejemplo usado") filas.sort((x, y) => /^Sin ejemplo/.test(x.k) - /^Sin ejemplo/.test(y.k) || y.idx - x.idx);
+    const filas = a.filas.slice(); if (a.d === "Tema" || a.d === "Subtema" || a.d === "Ejemplo usado" || a.d === "Capítulo y ejemplo") filas.sort((x, y) => /^Sin ejemplo/.test(x.k) - /^Sin ejemplo/.test(y.k) || y.idx - x.idx);
     const max = Math.max(2, ...filas.map((f) => f.idx)), nMin = a.best && a.worst ? Math.min(a.best.n, a.worst.n) : 0;
     const c = h("div", { class: "card dim" }, h("div", { class: "hd" }, h("h3", {}, a.d), h("span", { class: "pill neu", title: "Según cuántas publicaciones hay en los grupos comparados" }, "Confianza " + (nMin >= 20 ? "alta" : nMin >= 10 ? "media" : "baja"))));
+    const NOTAS = { "Subtema": "Clasificación aproximada, por palabras clave.", "Capítulo del libro": "A qué capítulo de Principios de Economía se parece más cada trino. Aproximado, por palabras clave.", "Ejemplo usado": "Ejemplos de su catálogo reconocidos en el texto, y el tema donde más los usó.", "Capítulo y ejemplo": "Qué ejemplo le funcionó mejor en cada capítulo. Con pocos trinos por fila, tómelo como pista." };
+    if (NOTAS[a.d]) c.append(h("p", { class: "note", style: "margin:0 0 8px" }, NOTAS[a.d]));
     for (const f of filas) {
       const row = h("div", { class: "grow", tabindex: 0 },
         h("div", { class: "gk" }, nombre(a.d, f.k), a.d === "Ejemplo usado" && f.tema ? h("small", {}, " · " + f.tema) : null, " ", h("small", {}, "(" + f.n + ")"), a.best === f ? h("span", { class: "tag mas" }, "Haga más") : a.worst === f ? h("span", { class: "tag men" }, "Evite") : null, nul(f.sgA) ? null : h("span", { class: "gs" }, h("b", {}, fmtD(f.sgA, f.sgA % 1 ? 1 : 0)), " seg.")),
