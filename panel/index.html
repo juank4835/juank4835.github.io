@@ -297,21 +297,33 @@ const pill = (tipo, txt) => h("span", { class: "pill " + tipo }, h("span", { "ar
 // Cazador de trinos: candidatos de las últimas horas puntuados por el worker (campo cazador de panel.json). p = 1 es una respuesta promedio suya.
 function calientesCard(C) {
   const cal = ((C && C.calientes) || []).filter((x) => x && x.n); if (!cal.length) return null;
-  const um = +C.umbral || 1, L = (C.lista || []).slice().sort((a, b) => (b.p || 0) - (a.p || 0));
+  const um = +C.umbral || 1, L = C.lista || [];
   const fecha = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || "")); return m ? `${+m[3]} de ${["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"][+m[2] - 1]}` : null; };
   const hace = (m) => nul(m) ? null : m < 60 ? `hace ${Math.round(m)} min` : `hace ${fmtD(m / 60, 1)} h`;
   const fila = (t) => { const tx = h("span", { class: "tlt", title: "Toque para ver el texto completo" }, t.tx || ""); tx.onclick = () => tx.classList.toggle("todo");
-    return h("li", { class: (t.p || 0) >= um ? "ok" : "" }, h("span", { class: "czp" }, "×" + fmtD(t.p || 0, 1), h("small", {}, (t.p || 0) >= 2 ? "Muy bueno" : (t.p || 0) >= um ? "Bueno" : (t.p || 0) >= 0.8 ? "Normal" : "Flojo")),
-      h("span", { class: "czb" }, h("span", { class: "tlm" }, ["@" + (t.user || ""), hace(t.min), nul(t.r) ? null : `${fmt(t.r)} ${t.r === 1 ? "respuesta" : "respuestas"}`].filter(Boolean).join(" · ")), tx,
-        h("span", { class: "tlm" }, t.ang ? h("span", { class: "tag mas" }, "Ángulo sugerido: " + t.ang) : null, t.fmt ? h("span", { class: "tag men" }, "Formato: " + t.fmt) : null),
+    const p = nul(t.p) ? null : +t.p, ok = p !== null && p >= um && !t.respondido;
+    return h("li", { class: ok ? "ok" : "", style: t.flojo || t.respondido ? "opacity:.6" : "" },
+      h("span", { class: "czp" }, p === null ? "·" : "×" + fmtD(p, 1), h("small", {}, t.respondido ? "Hecho" : p === null ? (t.flojo ? "Flojo" : "Sin puntaje") : p >= 2 ? "Muy bueno" : p >= um ? "Bueno" : p >= 0.8 ? "Normal" : "Flojo")),
+      h("span", { class: "czb" }, h("span", { class: "tlm" }, ["@" + (t.user || ""), nul(t.seg) ? null : `${fmt(t.seg)} seguidores`, hace(t.min), nul(t.r) ? null : `${fmt(t.r)} ${t.r === 1 ? "respuesta" : "respuestas"}`].filter(Boolean).join(" · "),
+          t.respondido ? h("span", { class: "tag mas" }, "✓ Ya respondido") : null, t.red ? h("span", { class: "tag men", title: "No es de sus cuentas vigiladas: lo encontró la búsqueda en toda la red" }, "Toda la red") : null, t.flojo && !t.respondido ? h("span", { class: "tag men", title: "Cuenta pequeña o trino sin conversación" }, "Poco movimiento") : null), tx,
         h("span", { class: "tla" }, h("a", { class: "chip x", href: t.url || `https://x.com/${t.user}/status/${t.id}`, target: "_blank", rel: "noopener" }, "Abrir en X ↗")))); };
-  const conTrino = cal.filter((c) => L.some((t) => t.caliente === c.n)).length;
+  const trinosDe = (c) => Array.isArray(c.trinos) ? c.trinos : L.filter((t) => t.caliente === c.n);
+  const vivos = cal.filter((c) => trinosDe(c).some((t) => !t.respondido && !t.flojo)).length;
   return h("div", { class: "card hor caz" },
-    h("div", { class: "lab" }, "🔥 Temas calientes de la semana", pill(conTrino ? "good" : "neu", conTrino ? `${conTrino} con trino para responder ahora` : "Sin trinos de estos temas ahora")),
-    ...cal.map((c) => { const ts = L.filter((t) => t.caliente === c.n), f = fecha(c.hasta);
-      return h("div", { class: "czh" }, h("b", {}, c.n), h("span", {}, [f ? `Caliente hasta el ${f}.` : null, c.por || c.motivo || null, ts.length ? `${ts.length === 1 ? "Hay 1 trino" : "Hay " + ts.length + " trinos"} de este tema en el cazador:` : "Ahora no hay trinos de este tema en el cazador."].filter(Boolean).join(" ")),
-        ts.length ? h("ol", { class: "czl" }, ...ts.map(fila)) : null); }),
-    h("p", { class: "note" }, "Responder sobre un tema caliente suma ×1,3 al puntaje del cazador. La lista se revisa sola cada día a las 5:43 a. m."));
+    h("div", { class: "lab" }, "🔥 Temas calientes de la semana", pill(vivos ? "good" : "neu", vivos ? `${vivos} con trinos para responder` : "Sin trinos buenos ahora")),
+    ...cal.map((c) => { const ts = trinosDe(c), f = fecha(c.hasta), S = c.suyas, buenos = ts.filter((t) => !t.respondido && !t.flojo).length;
+      const lista = ts.length ? h("ol", { class: "czl" }, ...ts.slice(0, 4).map(fila)) : null;
+      const mas = ts.length > 4 ? h("details", {}, h("summary", {}, `Ver los otros ${ts.length - 4}`), h("ol", { class: "czl" }, ...ts.slice(4).map(fila))) : null;
+      const suy = !S ? null : !S.n ? h("p", { class: "note", style: "margin:6px 0 0" }, h("b", {}, "Usted en este tema: "), "todavía no ha respondido sobre esto. Tema sin probar.") :
+        h("p", { class: "note", style: "margin:6px 0 0" }, h("b", {}, "Usted en este tema: "), `${fmt(S.n)} ${S.n === 1 ? "publicación" : "publicaciones"} · ${fmt(Math.round(S.v || 0))} vistas en promedio` + (nul(S.rinde) ? "" : ` · ×${fmtD(S.rinde, 1)} frente a su promedio`) + (nul(S.sg) ? "" : ` · ${fmtD(S.sg, 1)} seg.`) + ".",
+          (S.angulos || []).length ? " Ángulos que ya usó: " + S.angulos.map((a) => `${a.cap} (${a.n}, ${fmt(Math.round(a.v || 0))} vistas c/u)`).join(" · ") + "." : "",
+          S.mejor && S.mejor.id ? " " : "", S.mejor && S.mejor.id ? h("a", { href: `https://x.com/i/status/${S.mejor.id}`, target: "_blank", rel: "noopener" }, `Su mejor: a @${S.mejor.a || ""}, ${fmt(S.mejor.v || 0)} vistas ↗`) : null);
+      return h("div", { class: "czh" }, h("b", {}, c.n, buenos ? h("span", { class: "tag mas", style: "margin-left:8px" }, `${buenos} para responder`) : null),
+        h("span", {}, [f ? `Caliente hasta el ${f}.` : null, c.por || c.motivo || null].filter(Boolean).join(" "), c.url ? " " : "", c.url ? h("a", { href: c.url, target: "_blank", rel: "noopener" }, "Fuente ↗") : null),
+        (c.ang || []).length ? h("span", { class: "tlm" }, ...c.ang.map((a) => h("span", { class: "tag mas" }, "Ángulo sugerido: " + a))) : null,
+        c.error ? h("p", { class: "note", style: "margin:6px 0 0" }, "No se pudieron leer los trinos de este tema ahora.") : ts.length ? null : h("p", { class: "note", style: "margin:6px 0 0" }, "Aún sin trinos de este tema en las últimas 24 horas."),
+        lista, mas, suy); }),
+    h("p", { class: "note" }, "Trinos de las últimas 24 horas que tocan cada tema, primero los de más conversación; los de poco movimiento van atenuados. Responder sobre un tema caliente suma ×1,3 al puntaje del cazador. La lista de temas se revisa sola cada día a las 5:43 a. m."));
 }
 function cazadorCard(C, cuenta) {
   if (!C) return null;
