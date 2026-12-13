@@ -322,6 +322,7 @@ function cazadorCard(C, cuenta) {
   const HRED = [6, 7, 8, 11, 12, 13, 17, 18, 19, 20], hB = +new Date().toLocaleString("en-US", { timeZone: "America/Bogota", hour: "numeric", hour12: false }) % 24, h12 = (x) => x === 12 ? "12 m." : x < 12 ? x + " a. m." : (x - 12) + " p. m.";
   const prox = HRED.find((x) => x > hB), enHora = HRED.includes(hB), red = C.red || {};
   const diaEnP = (C.lista || []).some((t) => (t.porque || []).some((f) => /^d[ií]a ×/i.test(f))), notaDia = diaEnP ? " El puntaje de cada trino ya trae este efecto del día." : " El puntaje de cada trino no incluye este efecto del día.", md = +C.mDia, avisoDia = C.dia && md && (md < 0.8 || md > 1.2) ? h("div", { class: "czh" }, h("b", {}, `Hoy ${String(C.dia).toLowerCase()} sus respuestas rinden ×${fmtD(md, 1)} frente a un día normal`), h("span", {}, md < 0.8 ? "Responda poco y escoja bien." + notaDia : "Buen día para responder más." + notaDia)) : null;
+  const recol = /recolecci/i.test(String(C.ver || "")) ? h("div", { class: "czh" }, h("b", {}, "Modo recolección: juntando datos hasta enero"), h("span", {}, "Por ahora el cazador guarda todo y casi no ajusta sus reglas, porque todavía hay pocos datos. El análisis a fondo se hace hacia el 10 de enero.")) : null;
   const horario = h("div", { class: "czh" }, h("b", {}, "Cuándo corre"),
     h("span", {}, "Sus cuentas vigiladas: cada 8 minutos, todo el día."),
     h("span", {}, "Toda la red: una búsqueda por hora, a las ", h("b", {}, "6, 7 y 8 a. m."), " · ", h("b", {}, "11 a. m., 12 m. y 1 p. m."), " · ", h("b", {}, "5, 6, 7 y 8 p. m."), red.on === false ? " (hoy está apagada)." : ""),
@@ -329,7 +330,7 @@ function cazadorCard(C, cuenta) {
     h("span", {}, "Mejor momento para contestar: entre 15 minutos y 3 horas después de publicado el trino. Entre a mirar unos 10 minutos después de cada hora de búsqueda."));
   return h("div", { class: "card hor caz" },
     h("div", { class: "lab" }, "Cazador: a qué responder ahora", h("span", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end" }, fu ? pill("good", fu === 1 ? "1 vale la pena" : fu + " valen la pena") : pill("neu", "Nada fuerte ahora"), act)),
-    avisoDia, horario,
+    recol, avisoDia, horario,
     L.length ? h("ol", { class: "czl" }, ...L.slice(0, 5).map(item)) : h("p", { class: "note" }, "No hay nada que valga la pena ahora. El cazador vuelve a revisar cada 8 minutos."),
     L.length > 5 ? h("details", {}, h("summary", { class: "note" }, `Ver ${L.length - 5} más`), h("ol", { class: "czl" }, ...L.slice(5).map(item))) : null,
     h("p", { class: "note" }, `El número es cuánto se espera que rinda responderle frente a una respuesta promedio suya (×1,0). No tiene tope: menos de ×0,8 es flojo, de ×0,8 a ×${fmtD(um, 1)} normal, desde ×${fmtD(um, 1)} bueno (va resaltado y se avisa por Telegram) y desde ×2,0 muy bueno. Trinos de las últimas 3 horas de sus cuentas vigiladas${C.n ? ` (${C.n} ${C.n === 1 ? "revisado" : "revisados"})` : ""}${C.aprendidoDe ? `, puntuados con lo que rindieron sus ${fmt(C.aprendidoDe)} respuestas` : ""}.${hora ? ` Revisado a las ${hora.replace(/\.$/, "")}.` : ""}`),
