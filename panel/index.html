@@ -304,7 +304,7 @@ function calientesCard(C) {
     const p = nul(t.p) ? null : +t.p, ok = p !== null && p >= um && !t.respondido;
     return h("li", { class: ok ? "ok" : "", style: t.flojo || t.respondido ? "opacity:.6" : "" },
       h("span", { class: "czp" }, p === null ? "·" : "×" + fmtD(p, 1), h("small", {}, t.respondido ? "Hecho" : p === null ? (t.flojo ? "Flojo" : "Sin puntaje") : p >= 2 ? "Muy bueno" : p >= um ? "Bueno" : p >= 0.8 ? "Normal" : "Flojo")),
-      h("span", { class: "czb" }, h("span", { class: "tlm" }, ["@" + (t.user || ""), nul(t.seg) ? null : `${fmt(t.seg)} seguidores`, hace(t.min), nul(t.r) ? null : `${fmt(t.r)} ${t.r === 1 ? "respuesta" : "respuestas"}`].filter(Boolean).join(" · "),
+      h("span", { class: "czb" }, h("span", { class: "tlm" }, ["@" + (t.user || ""), nul(t.seg) ? null : `${fmt(t.seg)} seguidores`, hace(t.min), nul(t.r) ? null : `${fmt(t.r)} ${t.r === 1 ? "respuesta" : "respuestas"}${t.red ? " al encontrarlo" : ""}`].filter(Boolean).join(" · "),
           t.respondido ? h("span", { class: "tag mas" }, "✓ Ya respondido") : null, t.red ? h("span", { class: "tag men", title: "No es de sus cuentas vigiladas: lo encontró la búsqueda en toda la red" }, "Toda la red") : null, t.flojo && !t.respondido ? h("span", { class: "tag men", title: "Cuenta pequeña o trino sin conversación" }, "Poco movimiento") : null), tx,
         h("span", { class: "tla" }, h("a", { class: "chip x", href: t.url || `https://x.com/${t.user}/status/${t.id}`, target: "_blank", rel: "noopener" }, "Abrir en X ↗")))); };
   const trinosDe = (c) => Array.isArray(c.trinos) ? c.trinos : L.filter((t) => t.caliente === c.n);
