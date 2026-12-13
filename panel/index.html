@@ -557,11 +557,13 @@ function render(D) {
 
   // ===== HOY =====
   const metaGan = 10, okGan = ganHoy !== null && ganHoy >= metaGan;
-  const NS = Array.isArray(D.segNuevosHoy) ? D.segNuevosHoy.filter((x) => x && x.u) : null, chipS = (x) => h("a", { class: "chip x", href: "https://x.com/" + x.u, target: "_blank", rel: "noopener", title: [x.n, nul(x.seg) ? null : fmt(x.seg) + " seguidores", x.ts ? "desde las " + new Date(x.ts).toLocaleTimeString("es-CO", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit" }) : null].filter(Boolean).join(" · ") }, "@" + x.u, nul(x.seg) || x.seg < 1000 ? "" : " · " + fmt(x.seg));
-  const quienes = !NS ? null : h("div", { style: "margin-top:12px" }, h("div", { class: "cap" }, NS.length ? "Quiénes lo empezaron a seguir hoy" : "Hoy todavía no se ha registrado ningún seguidor nuevo con nombre"),
-    NS.length ? h("div", { class: "tla", style: "margin-top:6px;flex-wrap:wrap" }, ...NS.slice(0, 12).map(chipS)) : null,
-    NS.length > 12 ? h("details", {}, h("summary", {}, `Ver los otros ${NS.length - 12}`), h("div", { class: "tla", style: "margin-top:6px;flex-wrap:wrap" }, ...NS.slice(12).map(chipS))) : null,
-    NS.length ? h("p", { class: "note", style: "margin:6px 0 0" }, "La lista se revisa cada hora. El número grande es neto: si alguien lo deja de seguir, puede haber más nombres que seguidores ganados.") : null);
+  const limpS = (a) => Array.isArray(a) ? a.filter((x) => x && x.u) : null, NS = limpS(D.segNuevosHoy), NA = limpS(D.segNuevosAyer) || [];
+  const chipS = (x) => h("a", { class: "chip x", href: "https://x.com/" + x.u, target: "_blank", rel: "noopener", title: [x.n, nul(x.seg) ? null : fmt(x.seg) + " seguidores", x.ts ? "hacia las " + new Date(x.ts).toLocaleTimeString("es-CO", { timeZone: "America/Bogota", hour: "numeric" }) : null].filter(Boolean).join(" · ") }, "@" + x.u, nul(x.seg) || x.seg < 1000 ? "" : " · " + fmt(x.seg));
+  const filaS = (L) => [h("div", { class: "tla", style: "margin-top:6px;flex-wrap:wrap" }, ...L.slice(0, 12).map(chipS)), L.length > 12 ? h("details", {}, h("summary", {}, `Ver los otros ${L.length - 12}`), h("div", { class: "tla", style: "margin-top:6px;flex-wrap:wrap" }, ...L.slice(12).map(chipS))) : null];
+  const quienes = !NS ? null : h("div", { style: "margin-top:12px" }, h("div", { class: "cap" }, NS.length ? "Quiénes lo empezaron a seguir hoy" : "Hoy todavía no ha llegado ningún seguidor nuevo"),
+    ...(NS.length ? filaS(NS) : []),
+    NA.length ? h("div", { class: "cap", style: "margin-top:10px" }, `Ayer llegaron ${NA.length}`) : null, ...(NA.length ? filaS(NA) : []),
+    NS.length || NA.length ? h("p", { class: "note", style: "margin:6px 0 0" }, "La lista se revisa cada hora y la hora de llegada es aproximada. Muestra a los que llegaron, no el neto: si alguien lo deja de seguir, X no dice quién fue.") : null);
   const hero = h("div", { class: "card hero" },
     h("div", { class: "lab" }, "Seguidores netos hoy", ganHoy === null ? pill("neu", "Sin dato") : okGan ? pill("good", "Meta de 10 cumplida") : pill("neu", `Faltan ${metaGan - ganHoy} para la meta de 10`)),
     h("div", { class: "duo" }, h("div", {}, h("div", { class: "big num" }, sgn(ganHoy)), h("div", { class: "cap" }, "ganados hoy")), h("div", {}, h("div", { class: "tot num" }, fmt(segAhora)), h("div", { class: "cap" }, "seguidores en total" + (enVivo ? " · en vivo" : horas.length ? " · dato de las " + hCorte(horas[horas.length - 1]) : " · último dato guardado, no es de ahora")))),
