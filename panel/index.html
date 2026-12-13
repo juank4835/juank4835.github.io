@@ -557,10 +557,16 @@ function render(D) {
 
   // ===== HOY =====
   const metaGan = 10, okGan = ganHoy !== null && ganHoy >= metaGan;
+  const NS = Array.isArray(D.segNuevosHoy) ? D.segNuevosHoy.filter((x) => x && x.u) : null, chipS = (x) => h("a", { class: "chip x", href: "https://x.com/" + x.u, target: "_blank", rel: "noopener", title: [x.n, nul(x.seg) ? null : fmt(x.seg) + " seguidores", x.ts ? "desde las " + new Date(x.ts).toLocaleTimeString("es-CO", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit" }) : null].filter(Boolean).join(" · ") }, "@" + x.u, nul(x.seg) || x.seg < 1000 ? "" : " · " + fmt(x.seg));
+  const quienes = !NS ? null : h("div", { style: "margin-top:12px" }, h("div", { class: "cap" }, NS.length ? "Quiénes lo empezaron a seguir hoy" : "Hoy todavía no se ha registrado ningún seguidor nuevo con nombre"),
+    NS.length ? h("div", { class: "tla", style: "margin-top:6px;flex-wrap:wrap" }, ...NS.slice(0, 12).map(chipS)) : null,
+    NS.length > 12 ? h("details", {}, h("summary", {}, `Ver los otros ${NS.length - 12}`), h("div", { class: "tla", style: "margin-top:6px;flex-wrap:wrap" }, ...NS.slice(12).map(chipS))) : null,
+    NS.length ? h("p", { class: "note", style: "margin:6px 0 0" }, "La lista se revisa cada hora. El número grande es neto: si alguien lo deja de seguir, puede haber más nombres que seguidores ganados.") : null);
   const hero = h("div", { class: "card hero" },
     h("div", { class: "lab" }, "Seguidores netos hoy", ganHoy === null ? pill("neu", "Sin dato") : okGan ? pill("good", "Meta de 10 cumplida") : pill("neu", `Faltan ${metaGan - ganHoy} para la meta de 10`)),
     h("div", { class: "duo" }, h("div", {}, h("div", { class: "big num" }, sgn(ganHoy)), h("div", { class: "cap" }, "ganados hoy")), h("div", {}, h("div", { class: "tot num" }, fmt(segAhora)), h("div", { class: "cap" }, "seguidores en total" + (enVivo ? " · en vivo" : horas.length ? " · dato de las " + hCorte(horas[horas.length - 1]) : " · último dato guardado, no es de ahora")))),
     h("div", { class: "ctx" }, "Ayer ganó ", h("b", { class: "num" }, sgn(ayerN.gan)), " · le faltan ", h("b", { class: "num" }, fmt(META.metaSeg - (segAhora || 0))), " para 1.000"),
+    quienes,
     h("div", { style: "margin-top:auto;padding-top:14px" }));
   const mapaH = { ...(D.seguidoresAhora || {}) };
   if (enVivo) { const q = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Bogota", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()); mapaH[+q.find((x) => x.type === "hour").value + +q.find((x) => x.type === "minute").value / 60] = D.segVivo; }
