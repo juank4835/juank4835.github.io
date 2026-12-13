@@ -295,6 +295,24 @@ const tickFmt = (v, max) => max >= 10000 ? (v / 1000).toLocaleString("es-CO") + 
 const ICO = { good: "✓", warn: "!", crit: "✕", neu: "·" };
 const pill = (tipo, txt) => h("span", { class: "pill " + tipo }, h("span", { "aria-hidden": "true" }, ICO[tipo]), txt);
 // Cazador de trinos: candidatos de las últimas horas puntuados por el worker (campo cazador de panel.json). p = 1 es una respuesta promedio suya.
+function calientesCard(C) {
+  const cal = ((C && C.calientes) || []).filter((x) => x && x.n); if (!cal.length) return null;
+  const um = +C.umbral || 1, L = (C.lista || []).slice().sort((a, b) => (b.p || 0) - (a.p || 0));
+  const fecha = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || "")); return m ? `${+m[3]} de ${["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"][+m[2] - 1]}` : null; };
+  const hace = (m) => nul(m) ? null : m < 60 ? `hace ${Math.round(m)} min` : `hace ${fmtD(m / 60, 1)} h`;
+  const fila = (t) => { const tx = h("span", { class: "tlt", title: "Toque para ver el texto completo" }, t.tx || ""); tx.onclick = () => tx.classList.toggle("todo");
+    return h("li", { class: (t.p || 0) >= um ? "ok" : "" }, h("span", { class: "czp" }, "×" + fmtD(t.p || 0, 1), h("small", {}, (t.p || 0) >= 2 ? "Muy bueno" : (t.p || 0) >= um ? "Bueno" : (t.p || 0) >= 0.8 ? "Normal" : "Flojo")),
+      h("span", { class: "czb" }, h("span", { class: "tlm" }, ["@" + (t.user || ""), hace(t.min), nul(t.r) ? null : `${fmt(t.r)} ${t.r === 1 ? "respuesta" : "respuestas"}`].filter(Boolean).join(" · ")), tx,
+        h("span", { class: "tlm" }, t.ang ? h("span", { class: "tag mas" }, "Ángulo sugerido: " + t.ang) : null, t.fmt ? h("span", { class: "tag men" }, "Formato: " + t.fmt) : null),
+        h("span", { class: "tla" }, h("a", { class: "chip x", href: t.url || `https://x.com/${t.user}/status/${t.id}`, target: "_blank", rel: "noopener" }, "Abrir en X ↗")))); };
+  const conTrino = cal.filter((c) => L.some((t) => t.caliente === c.n)).length;
+  return h("div", { class: "card hor caz" },
+    h("div", { class: "lab" }, "🔥 Temas calientes de la semana", pill(conTrino ? "good" : "neu", conTrino ? `${conTrino} con trino para responder ahora` : "Sin trinos de estos temas ahora")),
+    ...cal.map((c) => { const ts = L.filter((t) => t.caliente === c.n), f = fecha(c.hasta);
+      return h("div", { class: "czh" }, h("b", {}, c.n), h("span", {}, [f ? `Caliente hasta el ${f}.` : null, c.por || c.motivo || null, ts.length ? `${ts.length === 1 ? "Hay 1 trino" : "Hay " + ts.length + " trinos"} de este tema en el cazador:` : "Ahora no hay trinos de este tema en el cazador."].filter(Boolean).join(" ")),
+        ts.length ? h("ol", { class: "czl" }, ...ts.map(fila)) : null); }),
+    h("p", { class: "note" }, "Responder sobre un tema caliente suma ×1,3 al puntaje del cazador. La lista se revisa sola cada día a las 5:43 a. m."));
+}
 function cazadorCard(C, cuenta) {
   if (!C) return null;
   const act = h("button", { class: "vermas", type: "button", style: "margin:0" }, "Actualizar"); act.onclick = () => { act.textContent = "Actualizando…"; if (typeof cargar === "function") cargar(); };
@@ -331,7 +349,7 @@ function cazadorCard(C, cuenta) {
     h("span", {}, "Mejor momento para contestar: entre 15 minutos y 3 horas después de publicado el trino. Entre a mirar unos 10 minutos después de cada hora de búsqueda."));
   return h("div", { class: "card hor caz" },
     h("div", { class: "lab" }, "Cazador: a qué responder ahora", h("span", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end" }, fu ? pill("good", fu === 1 ? "1 vale la pena" : fu + " valen la pena") : pill("neu", "Nada fuerte ahora"), act)),
-    recol, calientes, avisoDia, horario,
+    recol, avisoDia, horario,
     L.length ? h("ol", { class: "czl" }, ...L.slice(0, 5).map(item)) : h("p", { class: "note" }, "No hay nada que valga la pena ahora. El cazador vuelve a revisar cada 8 minutos."),
     L.length > 5 ? h("details", {}, h("summary", { class: "note" }, `Ver ${L.length - 5} más`), h("ol", { class: "czl" }, ...L.slice(5).map(item))) : null,
     h("p", { class: "note" }, `El número es cuánto se espera que rinda responderle frente a una respuesta promedio suya (×1,0). No tiene tope: menos de ×0,8 es flojo, de ×0,8 a ×${fmtD(um, 1)} normal, desde ×${fmtD(um, 1)} bueno (va resaltado y se avisa por Telegram) y desde ×2,0 muy bueno. Trinos de las últimas 3 horas de sus cuentas vigiladas${C.n ? ` (${C.n} ${C.n === 1 ? "revisado" : "revisados"})` : ""}${C.aprendidoDe ? `, puntuados con lo que rindieron sus ${fmt(C.aprendidoDe)} respuestas` : ""}.${hora ? ` Revisado a las ${hora.replace(/\.$/, "")}.` : ""}`),
@@ -621,6 +639,7 @@ function render(D) {
         h("div", { class: "gt" }, h("i", { class: (x >= 1 ? "up" : "") + (g.ds.size < 4 ? " few" : ""), style: `width:${(100 * x / mx).toFixed(1)}%` }), h("u", { style: `left:${(100 / mx).toFixed(1)}%` })), h("div", { class: "gv" }, g.n ? "×" + fmtD(x, 1) : "–")); }),
       h("p", { class: "note" }, `La barra son sus vistas por trino frente a su promedio (×1,0, línea punteada), en hora de Bogotá. ${minD < 4 ? "Todavía hay solo 1 o 2 muestras de cada día de la semana: hacen falta 4 para comparar, por eso las barras van pálidas. " : ""}La referencia externa es el patrón general de X según Buffer y Sprout Social (2026): no son datos de su cuenta.`)); } }
   app.append(seccion("hoy", "Hoy", `${dSem(D.hoy)} ${dCorta(D.hoy)} · el día va de 12 a. m. a 12 a. m., hora de Bogotá`, h("div", { class: "grid hoy" }, ahora, hero, tiles, semC, cont, funC, horC, diaC)));
+  { const tc = D.cazador ? calientesCard(D.cazador) : null; if (tc) app.append(seccion("calientes", "Temas calientes", "De qué se está hablando esta semana y qué trinos hay ahora para entrar en esa conversación.", tc)); }
   { const cz = cazadorCard(D.cazador, D.cuenta); if (cz) app.append(seccion("cazador", "Cazador de trinos", "A qué trino conviene responder ahora, según lo que han rendido sus respuestas. Cambia cada 8 minutos.", cz)); }
 
   // ===== META =====
@@ -964,7 +983,7 @@ function render(D) {
   app.append(h("div", { class: "foot" }, h("span", {}, "Seguidores por trino es una aproximación: X no dice qué trino trajo cada seguidor."), h("a", { href: API + "/limitacion", target: "_blank", rel: "noopener" }, "Semáforo completo"), h("a", { href: API + "/contador", target: "_blank", rel: "noopener" }, "Contador"), h("a", { href: API + "/panel", target: "_blank", rel: "noopener" }, "Todas las cifras en tabla")));
 
   // Navegación por secciones
-  const secs = [["hoy", "Hoy"], ["cazador", "Cazador"], ["meta", "La meta"], ["tendencia", "Tendencia"], ["plan", "Plan 7 días"], ["funciona", "Qué funciona"], ["libro", "Temas del libro"], ["trinos", "Trinos"], ["cuentas", "Cuentas"], ["disciplina", "Disciplina"]];
+  const secs = [["hoy", "Hoy"], ["calientes", "Temas calientes"], ["cazador", "Cazador"], ["meta", "La meta"], ["tendencia", "Tendencia"], ["plan", "Plan 7 días"], ["funciona", "Qué funciona"], ["libro", "Temas del libro"], ["trinos", "Trinos"], ["cuentas", "Cuentas"], ["disciplina", "Disciplina"]];
   const nav = $("#nav"); nav.replaceChildren(...secs.map(([id, t], i) => { const a = h("a", { href: "#" + id, class: i ? "" : "on", "data-s": id }, t); a.addEventListener("click", () => { if (CERR.has(id)) plegar(id, false); }); return a; }));
   if (render._io) render._io.disconnect();
   render._io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { for (const a of nav.children) a.classList.toggle("on", a.dataset.s === e.target.id); const on = nav.querySelector(".on"); if (on) nav.scrollTo({ left: on.offsetLeft - 16, behavior: "smooth" }); } }, { rootMargin: "-25% 0px -70% 0px" });
