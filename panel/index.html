@@ -562,7 +562,7 @@ function render(D) {
   const filaS = (L) => [h("div", { class: "tla", style: "margin-top:6px;flex-wrap:wrap" }, ...L.slice(0, 12).map(chipS)), L.length > 12 ? h("details", {}, h("summary", {}, `Ver los otros ${L.length - 12}`), h("div", { class: "tla", style: "margin-top:6px;flex-wrap:wrap" }, ...L.slice(12).map(chipS))) : null];
   const quienes = !NS ? null : h("div", { style: "margin-top:12px" }, h("div", { class: "cap" }, NS.length ? "Quiénes lo empezaron a seguir hoy" : (ganHoy > 0 ? "Los nombres de los que llegaron hoy salen en la próxima revisión (cada hora)" : "Hoy todavía no ha llegado ningún seguidor nuevo")),
     ...(NS.length ? filaS(NS) : []),
-    NA.length ? h("div", { class: "cap", style: "margin-top:10px" }, `Ayer llegaron ${NA.length}`) : null, ...(NA.length ? filaS(NA) : []),
+    NA.length ? h("details", { style: "margin-top:8px" }, h("summary", {}, `Ver los ${NA.length} de ayer`), ...filaS(NA)) : null,
     NS.length || NA.length ? h("p", { class: "note", style: "margin:6px 0 0" }, "La lista se revisa cada hora y la hora de llegada es aproximada. Muestra a los que llegaron, no el neto: si alguien lo deja de seguir, X no dice quién fue.") : null);
   const hero = h("div", { class: "card hero" },
     h("div", { class: "lab" }, "Seguidores netos hoy", ganHoy === null ? pill("neu", "Sin dato") : okGan ? pill("good", "Meta de 10 cumplida") : pill("neu", `Faltan ${metaGan - ganHoy} para la meta de 10`)),
