@@ -984,9 +984,15 @@ function render(D) {
   if (A.metodo48 || A.lista48 || !nul(A.nuevos48)) { const L48 = (A.lista48 || []).filter((t) => t.sg > 0).slice(0, 8), hm48 = (ms) => new Date(ms).toLocaleTimeString("es-CO", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit" });
     c48 = h("div", { class: "card", style: "margin-bottom:12px" }, h("h3", {}, "Los que más seguidores le trajeron en las últimas 48 horas"),
       h("p", { class: "note" }, `${fmt(A.nuevos48 || 0)} seguidores nuevos en 48 horas, ${fmt(A.atribuidos48 || 0)} con trino identificado` + (A.atribuidos48 ? ` (${fmt(A.atribuidosLike48 || 0)} por su like, ${fmt(A.atribuidosEst48 || 0)} estimados)` : "") + ". Cuando llega un seguidor se busca su like en sus trinos, empezando por el de más likes. Si no dio like, se estima por las visitas al perfil de esa hora." + (A.sinFoto48 ? ` ${fmt(A.sinFoto48)} llegaron antes de empezar a medir y quedan sin trino.` : "")));
-    if (L48.length) c48.append(lista(L48, "sg", L48.every((t) => t.m === "like") ? "seguidores" : "seguidores (parte est.)", Math.max(...L48.map((t) => t.sg))));
-    else c48.append(h("p", { class: "note" }, A.fotoDesde48 ? `Midiendo desde ${new Date(A.fotoDesde48).toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "short" })}, ${hm48(A.fotoDesde48)}; la lista se llena con los seguidores que lleguen de ahí en adelante` + (D.gasto && D.gasto.cortes && D.gasto.cortes.likes && D.gasto.hoy >= D.gasto.cortes.likes - 0.03 ? "; hoy el gasto está cerca del tope y el cruce con likes sigue a las 7 p. m." : ".") : "La medición empieza con la próxima lectura de la hora. La lista se llena con los seguidores que lleguen de ahí en adelante.")); }
-  app.append(seccion("trinos", "Sus mejores trinos", null, c48, cH, h("div", { class: "grid two" }, c8, c7)));
+    // Lista: trinos de hoy y ayer ordenados por seguidores ganados (likes y vistas solo desempatan)
+    const ay48 = new Date(Date.now() - 5 * 3600e3 - 86400e3).toISOString().slice(0, 10), sg48 = {}; (A.lista48 || []).forEach((t) => { sg48[t.id] = t; });
+    const R48 = (D.pubs || []).filter((t) => t.d >= ay48 || sg48[t.id]).map((t) => Object.assign({}, t, { sg: (sg48[t.id] || {}).sg || 0, m: (sg48[t.id] || {}).m }));
+    (A.lista48 || []).forEach((t) => { if (!R48.some((x) => x.id === t.id)) R48.push(t); });
+    R48.sort((x, y) => y.sg - x.sg || (y.l || 0) - (x.l || 0) || (y.v || 0) - (x.v || 0));
+    const T48 = R48.slice(0, 8);
+    if (T48.length) c48.append(lista(T48, "sg", T48.some((t) => t.m && t.m !== "like") ? "seguidores (parte est.)" : "seguidores", Math.max(1, ...T48.map((t) => t.sg))));
+    if (L48.length) {} else c48.append(h("p", { class: "note" }, A.fotoDesde48 ? `Midiendo desde ${new Date(A.fotoDesde48).toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "short" })}, ${hm48(A.fotoDesde48)}; los trinos van en 0 hasta que llegue un seguidor de ahí en adelante` + (D.gasto && D.gasto.cortes && D.gasto.cortes.likes && D.gasto.hoy >= D.gasto.cortes.likes - 0.03 ? "; hoy el gasto está cerca del tope y el cruce con likes sigue a las 7 p. m." : ".") : "La medición empieza con la próxima lectura de la hora. Los trinos van en 0 hasta que llegue un seguidor de ahí en adelante.")); }
+  app.append(seccion("trinos", "Sus mejores trinos", null, c48, c48 ? null : cH, h("div", { class: "grid two" }, c8, c7)));
 
   // ===== CUENTAS =====
   const c9 = h("div", { class: "card" });
