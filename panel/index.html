@@ -972,14 +972,21 @@ function render(D) {
       h("div", { style: "min-width:0" }, h("div", { class: "tx" }, t.tx || "(trino)"), h("div", { class: "mt" }, [t.a ? "@" + t.a : t.tipo === "post" ? "Post propio" : null, t.tema, t.d ? dCorta(t.d) : null, fmt(t.v) + " vistas", valor === "sg" ? fmt(t.l) + " likes" : null, valor === "eng" ? fmt(t.l) + " likes" : nul(t.eng) ? null : fmt(t.eng) + " interacciones", nul(t.pc) ? null : fmt(t.pc) + " visitas al perfil", nul(t.de) ? null : fmt(t.de) + " aperturas"].filter(Boolean).join(" · ")), h("div", { class: "pb" }, h("i", { style: `width:${(100 * t[valor] / maxV).toFixed(1)}%` }))),
       h("div", { class: "bg" }, h("b", {}, valor === "sg" ? fmtD(t.sg, t.sg % 1 ? 1 : 0) : fmt(t[valor])), h("span", {}, etiqueta)))))); return ol; };
   const A = D.atrib || {};
-  const c8 = h("div", { class: "card" }, h("h3", {}, "Los que le trajeron seguidores"));
+  const c8 = h("div", { class: "card" }, h("h3", {}, "Los que le trajeron seguidores (desde el 8-dic, por likes)"));
   if (!A.conectado) c8.append(h("p", { class: "note" }, "Todavía no está activo. Falta volver a entrar a ", h("a", { href: API + "/oauth/login", target: "_blank", style: "color:var(--s1)" }, "/oauth/login"), " para darle a X los permisos de likes y seguidores."));
   else { c8.append(h("p", { class: "note" }, `${fmt(A.nuevos || 0)} seguidores nuevos, ${fmt(A.atribuidos || 0)} con trino identificado (${A.nuevos ? Math.round(100 * A.atribuidos / A.nuevos) : 0} %). Si un seguidor le dio like a dos trinos antes de seguirlo, cada uno se lleva 0,5.`));
     if (A.lista && A.lista.length) c8.append(lista(A.lista.slice(0, 8), "sg", "seguidores", Math.max(...A.lista.map((t) => t.sg)))); else c8.append(h("p", { class: "note" }, "Aún no hay seguidores atribuidos.")); }
   const top = (D.top || []).slice(0, 8), c7 = h("div", { class: "card" }, h("h3", {}, "Los de más likes"), h("p", { class: "note" }, "Toque cualquiera para abrirlo en X."), lista(top, "l", "likes", Math.max(1, ...top.map((t) => t.l))));
   const hoyE = (D.hoyPubs || []).filter((t) => !nul(t.eng)).sort((a, b) => b.eng - a.eng).slice(0, 6);
   const cH = hoyE.length ? h("div", { class: "card", style: "margin-bottom:12px" }, h("h3", {}, "Los de hoy que más movieron a la gente"), h("p", { class: "note" }, "Ordenados por interacciones: likes, respuestas, clics y visitas al perfil que provocó cada uno."), lista(hoyE, "eng", "interacciones", Math.max(1, ...hoyE.map((t) => t.eng)))) : null;
-  app.append(seccion("trinos", "Sus mejores trinos", null, cH, h("div", { class: "grid two" }, c8, c7)));
+  // Seguidores de las últimas 48 horas, estimados por clics al perfil (atrib.lista48)
+  let c48 = null;
+  if (A.metodo48 || A.lista48 || !nul(A.nuevos48)) { const L48 = (A.lista48 || []).filter((t) => t.sg > 0).slice(0, 8), hm48 = (ms) => new Date(ms).toLocaleTimeString("es-CO", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit" });
+    c48 = h("div", { class: "card", style: "margin-bottom:12px" }, h("h3", {}, "Los que más seguidores le trajeron en las últimas 48 horas"),
+      h("p", { class: "note" }, `${fmt(A.nuevos48 || 0)} seguidores nuevos en 48 horas, ${fmt(A.atribuidos48 || 0)} con trino estimado. Es un estimado: cada seguidor se reparte entre los trinos que ganaron visitas al perfil en la hora en que llegó.` + (A.sinFoto48 ? ` ${fmt(A.sinFoto48)} llegaron antes de empezar a medir y quedan sin trino.` : "")));
+    if (L48.length) c48.append(lista(L48, "sg", "seguidores (est.)", Math.max(...L48.map((t) => t.sg))));
+    else c48.append(h("p", { class: "note" }, A.fotoDesde48 ? `Midiendo desde las ${hm48(A.fotoDesde48)}. La lista se llena con los seguidores que lleguen de ahí en adelante.` : "La medición empieza con la próxima lectura de la hora. La lista se llena con los seguidores que lleguen de ahí en adelante.")); }
+  app.append(seccion("trinos", "Sus mejores trinos", null, c48, cH, h("div", { class: "grid two" }, c8, c7)));
 
   // ===== CUENTAS =====
   const c9 = h("div", { class: "card" });
