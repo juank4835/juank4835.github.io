@@ -969,7 +969,7 @@ function render(D) {
   const lista = (items, valor, etiqueta, maxV) => { const ol = h("ol", { class: "tw" });
     items.forEach((t, i) => ol.append(h("li", {}, h("a", { href: `https://x.com/${D.cuenta}/status/${t.id}`, target: "_blank", rel: "noopener" },
       h("span", { class: "rk" }, String(i + 1)),
-      h("div", { style: "min-width:0" }, h("div", { class: "tx" }, t.tx || "(trino)"), h("div", { class: "mt" }, [t.a ? "@" + t.a : t.tipo === "post" ? "Post propio" : null, t.tema, t.d ? dCorta(t.d) : null, fmt(t.v) + " vistas", valor === "sg" ? fmt(t.l) + " likes" : null, valor === "eng" ? fmt(t.l) + " likes" : nul(t.eng) ? null : fmt(t.eng) + " interacciones", nul(t.pc) ? null : fmt(t.pc) + " visitas al perfil", nul(t.de) ? null : fmt(t.de) + " aperturas"].filter(Boolean).join(" · ")), h("div", { class: "pb" }, h("i", { style: `width:${(100 * t[valor] / maxV).toFixed(1)}%` }))),
+      h("div", { style: "min-width:0" }, h("div", { class: "tx" }, t.tx || "(trino)"), h("div", { class: "mt" }, [t.tipo === "cita" ? "Cita" + (t.a && t.a.length > 1 ? " a @" + t.a : "") : t.tipo === "post" ? "Post propio" : t.a ? "Respuesta a @" + t.a : null, t.tema, t.d ? dCorta(t.d) : null, fmt(t.v) + " vistas", valor === "sg" ? fmt(t.l) + " likes" : null, valor === "eng" ? fmt(t.l) + " likes" : nul(t.eng) ? null : fmt(t.eng) + " interacciones", nul(t.pc) ? null : fmt(t.pc) + " visitas al perfil", nul(t.de) ? null : fmt(t.de) + " aperturas"].filter(Boolean).join(" · ")), h("div", { class: "pb" }, h("i", { style: `width:${(100 * t[valor] / maxV).toFixed(1)}%` }))),
       h("div", { class: "bg" }, h("b", {}, valor === "sg" ? fmtD(t.sg, t.sg % 1 ? 1 : 0) : fmt(t[valor])), h("span", {}, etiqueta)))))); return ol; };
   const A = D.atrib || {};
   const c8 = h("div", { class: "card" }, h("h3", {}, "Los que le trajeron seguidores (desde el 8-dic, por likes)"));
@@ -992,7 +992,14 @@ function render(D) {
     const T48 = R48.slice(0, 8);
     if (T48.length) c48.append(lista(T48, "sg", T48.some((t) => t.m && t.m !== "like") ? "seguidores (parte est.)" : "seguidores", Math.max(1, ...T48.map((t) => t.sg))));
     if (L48.length) {} else c48.append(h("p", { class: "note" }, A.fotoDesde48 ? `Midiendo desde ${new Date(A.fotoDesde48).toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "short" })}, ${hm48(A.fotoDesde48)}; los trinos van en 0 hasta que llegue un seguidor de ahí en adelante` + (D.gasto && D.gasto.cortes && D.gasto.cortes.likes && D.gasto.hoy >= D.gasto.cortes.likes - 0.03 ? "; hoy el gasto está cerca del tope y el cruce con likes sigue a las 7 p. m." : ".") : "La medición empieza con la próxima lectura de la hora. Los trinos van en 0 hasta que llegue un seguidor de ahí en adelante.")); }
-  app.append(seccion("trinos", "Sus mejores trinos", null, c48, c48 ? null : cH, h("div", { class: "grid two" }, c8, c7)));
+  // Posts, citas y respuestas: seguidores estimados por hora (atrib.porHora)
+  let cPH = null; const PH = A.porHora;
+  if (PH && !PH.error && PH.lista && PH.lista.length) { const pt = PH.porTipo || {}, f1 = (v) => fmtD(v || 0, 1), dd = (ms) => new Date(ms).toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "short" });
+    const LP = PH.lista.filter((t) => t.sgE > 0).slice(0, 10).map((t) => Object.assign({}, t, { sg: t.sgE }));
+    cPH = h("div", { class: "card", style: "margin-bottom:12px" }, h("h3", {}, "Posts, citas y respuestas que más seguidores le trajeron"),
+      h("p", { class: "note" }, `Desde el ${dd(PH.desde)}: ${fmt(PH.ganados || 0)} seguidores ganados, ${f1(PH.repartidos)} con publicación estimada. Posts propios ${f1(pt.post)} · citas ${f1(pt.cita)} · respuestas ${f1(pt.resp)}. Es un estimado: los seguidores de cada hora se reparten según las visitas al perfil que ganó cada publicación en esa hora.`),
+      lista(LP, "sg", "seguidores (est.)", Math.max(1, ...LP.map((t) => t.sg)))); }
+  app.append(seccion("trinos", "Sus mejores trinos", null, cPH, c48, c48 ? null : cH, h("div", { class: "grid two" }, c8, c7)));
 
   // ===== CUENTAS =====
   const c9 = h("div", { class: "card" });
@@ -1052,6 +1059,9 @@ async function cargar() {
   try {
     let D;
     if (window.__DATOS) D = window.__DATOS; else { const r = await fetch(API + "/panel.json", { cache: "no-store" }); D = await r.json(); }
+    // Seguidores: like cruzado (sg, sgA) + estimado por clics al perfil (sgE). Se suman una sola vez al cargar.
+    if (D && !D.__sgE) { D.__sgE = 1; const mas = (o, k) => { if (o && !nul(o.sgE)) { o[k + "L"] = o[k] || 0; o[k] = +((o[k] || 0) + o.sgE).toFixed(2); } };
+      (D.pubs || []).forEach((t) => mas(t, "sg")); (D.porCuenta || []).forEach((t) => mas(t, "sg")); Object.values(D.grupos || {}).forEach((g) => (g || []).forEach((f) => mas(f, "sgA"))); }
     if (D.error) throw new Error(D.error);
     render(D); _cargada = Date.now();
   } catch (e) {
